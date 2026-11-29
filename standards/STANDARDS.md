@@ -1716,3 +1716,8 @@ Operator rule, 2026-11-24, for everything built. A limit on what a build reads, 
 - **Every limit kept has its reason in a comment beside it**, in the code or the config. A kept limit with no reason is a GAP (`stage-4/ralph-review.md` "The three kinds of finding").
 - **Paid spend past a free allowance** (metered API credit, a paid quota) is a question to the operator, with the count and the cost, never a silent cap. When metered credit runs out, the subscription does the same work now.
 - **An automated "missing cap" or "unbounded" finding** (a security review, a Ralph tier) on coverage or on subscription usage is not a fault: record it with this rule as the reason and add no cap. A finding against an allowed reason (no backoff, no request rate, a site's refusal ignored) still stands.
+
+<!-- stages: always -->
+## Customer messages
+
+Any message a project sends its customers or its owner (email, SMS, WhatsApp, Telegram, a social post, a letter, a web page or popup) follows the `readable-messages` skill where it is installed: its per-channel rules, the routes to check, and which project rules win.

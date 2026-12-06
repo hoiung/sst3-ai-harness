@@ -5,9 +5,13 @@
 #
 # WHAT  When run from inside a git worktree, links .venv and node_modules from
 #       the main working tree (git common dir's parent) into the worktree, if
-#       they exist in the parent and are absent in the worktree.
+#       they exist in the parent and are absent in the worktree; and links each
+#       `path = "../<name>"` uv source of the worktree's pyproject.toml beside the
+#       worktree to the main clone's own sibling (dotfiles#586 AC 1.7).
 # WHY   EnterWorktree creates an isolated checkout with no .venv / node_modules;
-#       the pre-commit framework + node syntax checks then fail on commit 1.
+#       the pre-commit framework + node syntax checks then fail on commit 1. A
+#       worktree sits at <repo>/.claude/worktrees/<name>/ and uv expands no
+#       variable in a path source, so `../<name>` names nothing from there.
 # USAGE bash scripts/setup-worktree-deps.sh        # run once, right after EnterWorktree
 # EXIT  0 always (idempotent; logs each decision — never silently no-ops).
 set -uo pipefail
@@ -65,6 +69,60 @@ for sub in "$main_worktree"/*/; do
   log "LINK $rel -> ${sub}node_modules"
   linked=$((linked + 1))
 done
+
+# uv path sources (dotfiles#586 AC 1.7): `path = "../<name>"` in the worktree's
+# pyproject.toml resolves beside the worktree (<main clone>/.claude/worktrees/<name>),
+# where nothing sits. Link the source's first component there to the main clone's own
+# sibling, only when that sibling exists and nothing is beside the worktree under the
+# name yet. tomllib reads the file (python3 >= 3.11); a path not of that form resolves
+# without a link and is only logged.
+SOURCES_PY='
+import sys
+import tomllib
+
+with open(sys.argv[1], "rb") as f:
+    sources = tomllib.load(f).get("tool", {}).get("uv", {}).get("sources", {})
+seen = []
+for name, spec in sources.items():
+    for one in spec if isinstance(spec, list) else [spec]:
+        path = one.get("path") if isinstance(one, dict) else None
+        if path is None:
+            continue
+        parts = path.replace("\\", "/").split("/")
+        if len(parts) >= 2 and parts[0] == ".." and parts[1] not in ("", ".", ".."):
+            if parts[1] not in seen:
+                seen.append(parts[1])
+                print(f"LINK\t{parts[1]}\t{name}")
+        else:
+            print(f"SKIP\t{path}\t{name}")
+'
+pyproject="$worktree_root/pyproject.toml"
+if [[ ! -f "$pyproject" ]]; then
+  log "SKIP path sources: no pyproject.toml in worktree"
+elif ! command -v python3 >/dev/null 2>&1; then
+  log "SKIP path sources: python3 not found, pyproject.toml not read"
+elif ! sources="$(python3 -c "$SOURCES_PY" "$pyproject" 2>&1)"; then
+  log "SKIP path sources: pyproject.toml not read: ${sources##*$'\n'}"
+else
+  while IFS=$'\t' read -r what first source; do
+    [[ -n "$what" ]] || continue
+    if [[ "$what" == "SKIP" ]]; then
+      log "SKIP path source $source ($first): not a ../<name> path, resolves without a link"
+      continue
+    fi
+    src="$(dirname "$main_worktree")/$first"
+    dst="$(dirname "$worktree_root")/$first"
+    if [[ -e "$dst" || -L "$dst" ]]; then
+      log "SKIP path source $source: ../$first already present beside the worktree"
+    elif [[ ! -e "$src" ]]; then
+      log "SKIP path source $source: ../$first absent beside the main clone, nothing to link"
+    else
+      ln -s "$src" "$dst"
+      log "LINK path source $source: ../$first -> $src"
+      linked=$((linked + 1))
+    fi
+  done <<< "$sources"
+fi
 
 # .env (dotfiles#528 AC 5.1): provision into the worktree as a COPY, NOT a symlink —
 # env files legitimately differ per worktree (a symlink would force the worktree to

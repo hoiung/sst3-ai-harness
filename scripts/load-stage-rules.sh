@@ -13,8 +13,8 @@
 #       tokens) + ANTI-PATTERNS.md (645 lines, ~22K tokens) at every stage,
 #       even when most sections were stage-irrelevant. Per-stage tagging +
 #       this loader reduce the per-stage in-context load by ~50-70% while
-#       preserving always-load sections (privacy / force-push / branch-deletion
-#       / voice contamination — the Layer-2 Angle C carve-out).
+#       preserving the `always`-tagged sections, the carve-out every stage
+#       loads (`grep -n 'stages:[^>]*always'` over the canon files lists them).
 #
 # USAGE
 #   bash scripts/load-stage-rules.sh <N>          # N = 1..5

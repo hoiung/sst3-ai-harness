@@ -188,7 +188,7 @@ def main(argv: list[str]) -> int:
     # Reproduced before fixing: stripping every `<!-- stages: -->` tag from
     # ANTI-PATTERNS.md (a hook-bypassed commit, a web-UI edit, an admin merge)
     # dropped the `always` subset from 17913 to 15125 bytes -- 2788 bytes, 15.6%,
-    # including part of the privacy / voice / destructive-op carve-out this
+    # including part of the `always` carve-out this
     # loader's own header names as the reason the subset exists -- at exit 0 with
     # empty stderr. That is the exact fail-open shape #552 exists to close,
     # surviving inside the fix for it.

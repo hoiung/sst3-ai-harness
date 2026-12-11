@@ -116,7 +116,7 @@ These 9 mantras are the canonical authoring + audit criteria invoked verbatim fr
 <!-- stages: 4 -->
 ### Use Existing Before Building
 - Research existing libraries/packages FIRST
-- Evaluate: popularity, maintenance, license, security
+- Evaluate: popularity, maintenance, license, security (installing a plugin, MCP server, skill, hook or package: the checklist in "Installing outside tools")
 - Build custom only when existing solutions don't fit. A service the platform already uses (Stripe, Cloudflare, Google) that already does the job comes first, when that feature is free or within what we already pay for it: switch it on rather than build ours or spend our own email sends on it; a paid add-on needs the operator's yes first. Payment emails are Stripe's and ours both: Stripe's (receipts, refunds, failed or expiring card, a payment the bank asks to confirm) are switched on in its Dashboard in test and live alike, and our own email for the same thing is kept beside it, as the customer may miss Stripe's; ours keeps its own words but no money amount, the price staying on Stripe's email. Where Stripe lets us add our own words to its email (a one-off payment's description, the account's default invoice memo), they say that our email has the details and, if it is not there, to check the spam folder. After a payment, Stripe's receipt is the record of it: when there is a next step, our own short email always follows it, even where Stripe's receipt could carry the words, as customers don't read receipts for it: it says only that the payment has gone through and what the next step is, with no amounts or receipt details; with no next step, ours isn't sent. Operator, 2026-11-22: "dont reinvent the wheel", "only if it's free or part of what we're already paying for", "the only email you should be doing is acknowledging the payment gone through and what is next step" and "I dont trust that someone will read stripe receipt and see our next step, I think we should still have our own email on top of the receipt email" (hoiung/Issue #8); and 2026-11-24: "they may miss the stripe email, so ours to remind makes sense", "I am starting to think we should keep both our own emails and enable stripes", "generic with custom words is fine as it is, there is no money amounts which we keep any price on the stripe email" and "on stripes emails, we should also add into the memo if they can't find our email for further details, check their spam box." (hoiung/Issue #11)
 - Document why existing solutions rejected
 
@@ -1721,3 +1721,17 @@ Operator rule, 2026-11-24, for everything built. A limit on what a build reads, 
 ## Customer messages
 
 Any message a project sends its customers or its owner (email, SMS, WhatsApp, Telegram, a social post, a letter, a web page or popup) follows the `readable-messages` skill where it is installed: its per-channel rules, the routes to check, and which project rules win.
+
+<!-- stages: always -->
+## Installing outside tools
+
+Before installing any plugin, MCP server, skill, hook or npm/pip package from outside this harness:
+
+1. **Name check.** Check the owner and the name character by character against the official source: a renamed or moved repository, or a look-alike package name, is how the wrong tool gets in.
+2. **Official source first.** Take it from the official Claude plugin directory when it is listed there.
+3. **Read before install.** An agent reads every hook, script and network call the tool ships, and reports to the operator in plain English what it runs, what it reads and where it sends data, before the install.
+4. **Licence.** Name the licence. AGPL, Commons Clause or no licence at all is flagged to the operator.
+5. **Version.** Pin the version where the tool has one. A hosted server, or a plugin from the official Claude plugin directory (it updates in place; `claude plugin install` takes no version), cannot be pinned: say so. Note the dependencies that still float.
+6. **One tool at a time.** Install, check and record one tool before starting the next.
+7. **Installed by the installer.** A standing tool is installed by `<your-dotfiles-clone>/scripts/install.sh` or an installer it calls, never by hand, so every machine gets it and a re-run keeps it. A per-task tool follows its runbook (install, use, remove). A one-off read-only run goes in a throwaway directory that is deleted afterwards.
+8. **Data leaving the machine.** A mode that sends data off the machine (a hosted lookup, a cloud model, telemetry) is the operator's call; a paid mode also follows "Caps and limits".

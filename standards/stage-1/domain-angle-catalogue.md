@@ -61,3 +61,4 @@
 7. **new-sibling scratch-tree simulation** — for a new sibling (a strategy core, a package, a
    section), simulate adding it in a scratch tree at Stage 1 to measure the touch-set and commit
    plan before drafting.
+8. **incentive** — when the task judges a third-party guide, tool, vendor or course, one angle lists who profits from the recommendation (the author's sales funnel, affiliate or upsell links, vendor claims) and which load-bearing figures have no source (revenue claims, benchmark percentages).

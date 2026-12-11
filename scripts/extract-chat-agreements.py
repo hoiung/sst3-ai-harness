@@ -181,11 +181,16 @@ _PARSED_TYPES = frozenset({"user", "queue-operation"})
 # Re-derived 2026-11-22 (dotfiles#583 Stage 3: the tool exited 3 on that session):
 #   data-flow-incomplete  6 records in 5 of 15 transcripts, keys exactly {codes, sessionId,
 #               type, v}; `codes` is a list of ints ([9], [9, 17]). No free-text field.
+# Re-derived 2026-12-11 (dotfiles#588 Stage 3: the tool exited 3 on that session):
+#   api-request-route  330 records in that session, keys exactly {credential, provider,
+#               sessionId, type}; the values name the provider and the sign-in kind.
+#               No free-text field.
 _KNOWN_IGNORED = frozenset({
     "agent-name",
     "ai-title",
     "api-request",
     "api-request-blob",
+    "api-request-route",
     "api-request-shape",
     "assistant",
     "atis-latch",

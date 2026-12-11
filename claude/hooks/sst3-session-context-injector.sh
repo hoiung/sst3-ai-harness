@@ -6,9 +6,13 @@
 #       fields the agent needs at session entry but historically forgot:
 #         (a) verbatim operator task from the REPO-SCOPED resume pointer
 #             ~/handover/current-task-<repo>.txt, if present
-#         (b) active Issue + AC status (gh issue view --json title,body,labels)
+#         (b) active Issue (number, title, labels) + its OPEN acceptance criteria,
+#             picked out of the body inside `gh issue view --json ...,body --jq`
 #         (c) Reading Confirmation Checklist literal text
 #         (d) post-compact mandatory re-read directive
+#       Live mode puts (d) and (c) first, then (a), then (b), and cuts the open-AC
+#       list (then, only if still needed, the task) to stay under Claude Code's
+#       10,000-character additionalContext limit.
 #
 # WHY   RC-1 (Prose-Rule Substrate Failure) + RC-2 (Memory-Pattern-Bias):
 #       canon prose alone does not survive a compact. A SessionStart hook fires
@@ -24,13 +28,16 @@
 #   --test          Emits a structured object form for jq verification:
 #                     {"additionalContext":{
 #                        "operator_task":"…",
-#                        "active_issue":{…},
+#                        "active_issue":{number,title,labels},
+#                        "ac_status":"N open | all ticked | no **AC lines … | no Issue … | could not read Issue #N (<why>) …",
+#                        "open_acs":["AC N.M — <text up to its first '. '>",…],   (uncut)
 #                        "reading_checklist":["…","…",…],
 #                        "post_compact_directive":"…"}}
 #       Both forms always exit 0 — this hook is informational, never blocking.
 #
 # CONTRACT  jq must be available (install via <your-dotfiles-clone>/scripts/install.sh). gh may be
-#       absent — graceful-degrade to a placeholder string for field (b).
+#       absent, slow or failing: field (b) then says what was not loaded and why
+#       (`ac_status: "could not read Issue #N (<why>) …"`), and the rest of the context is intact.
 #       The resume pointer may be absent — graceful-degrade likewise.
 #
 # REVERSIBLE  Remove the SessionStart hook block from claude/settings.json or
@@ -101,24 +108,65 @@ REPO_KEY="$(sst3_repo_key "$WORK_CWD")"
 
 TASK_FILE="${SST3_CURRENT_TASK_FILE:-$HOME/handover/current-task-$REPO_KEY.txt}"
 
-# (a) Verbatim operator task — preserved exactly as written; never paraphrased.
+# (a) Verbatim operator task — preserved exactly as written; never paraphrased. jq reads
+# the file itself (--rawfile, below), so a large task file never becomes a command-line
+# argument (one argument is capped at 128 KiB on Linux).
 if [[ -r "$TASK_FILE" ]]; then
-  OPERATOR_TASK="$(cat "$TASK_FILE" 2>/dev/null || printf '')"
+  TASK_ARGS=(--rawfile task "$TASK_FILE")
 else
-  OPERATOR_TASK=""
+  TASK_ARGS=(--arg task "")
 fi
 
-# (b) Active Issue + AC status. gh inferred from cwd; absent gh degrades cleanly.
-ACTIVE_ISSUE_JSON='{}'
-if command -v gh >/dev/null 2>&1; then
-  # Branch name like worktree-solo+issue-498-foo or solo/issue-498-foo → issue #498.
-  # Derivation lives in shared helper (#498 Stage 5 L1C F2 — AP #9 single-source).
-  # shellcheck source=_lib-branch-issue.sh
-  source "$(dirname "${BASH_SOURCE[0]}")/_lib-branch-issue.sh"
-  ISSUE_NUM="$(derive_issue_num_from_branch)"
-  if [[ -n "$ISSUE_NUM" ]]; then
-    ACTIVE_ISSUE_JSON="$(gh issue view "$ISSUE_NUM" --json number,title,labels 2>/dev/null || printf '{}')"
-    [[ -z "$ACTIVE_ISSUE_JSON" ]] && ACTIVE_ISSUE_JSON='{}'
+# (b) Active Issue + its open ACs (dotfiles#588 AC 3.1). The open ACs are picked out INSIDE
+# `gh issue view --jq` (gh's built-in gojq: RE2 regex, so no look-around), so the Issue body
+# never enters a shell variable or a command-line argument. The largest open Issue body was
+# 166,819 bytes when this was written (#586), past the 128 KiB single-argument limit that
+# `jq --argjson` hits ("Argument list too long"). Each unchecked `- [ ] **AC N.M**` line
+# becomes "AC N.M — <its text up to the first full stop followed by a space>", CR stripped.
+# Lines inside a ``` or ~~~ code fence are skipped: a body that quotes an AC template in a
+# fence (dotfiles#587 does) would otherwise list a phantom open AC.
+# Branch name like worktree-solo+issue-498-foo or solo/issue-498-foo → issue #498.
+# Derivation lives in shared helper (#498 Stage 5 L1C F2 — AP #9 single-source).
+# shellcheck source=_lib-branch-issue.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_lib-branch-issue.sh"
+ISSUE_NUM="$(derive_issue_num_from_branch)"
+GH_TIMEOUT_S=15   # a SessionStart hook must not hang the session on a slow network or a gh prompt
+# shellcheck disable=SC2016  # a jq filter: its $names are jq variables, not shell ones
+OPEN_AC_FILTER='
+  ((.body // "") | gsub("\r"; "") | split("\n")
+     | [foreach .[] as $l ({fence: false};
+          ($l | test("^\\s*(```|~~~)")) as $mark
+          | .skip = ($mark or .fence)
+          | if $mark then .fence = (.fence | not) else . end;
+          if .skip then empty else $l end)]
+     | map(select(test("^\\s*- \\[[ xX]\\] \\*\\*AC [^*]+\\*\\*")))) as $acs
+  | {active_issue: {number, title, labels},
+     ac_count: ($acs | length),
+     open_acs: [$acs[]
+       | select(test("^\\s*- \\[ \\] "))
+       | sub("^\\s*- \\[ \\] \\*\\*"; "")
+       | (sub("\\*\\*.*$"; "")) + " — "
+         + (sub("^[^*]*\\*\\*"; "") | sub("^\\s*(—|:|-)?\\s*"; "") | sub("\\. .*$"; "."))]}'
+ISSUE_FETCH='{}'
+ISSUE_FAIL=""
+if [[ -n "$ISSUE_NUM" ]]; then
+  if ! command -v gh >/dev/null 2>&1; then
+    ISSUE_FAIL="gh is not installed"
+  elif ! GH_ERR_FILE="$(mktemp -t sst3-injector-gh.XXXXXX 2>/dev/null)"; then
+    ISSUE_FAIL="mktemp failed, so gh was not run"
+  else
+    trap 'rm -f "$GH_ERR_FILE"' EXIT
+    ISSUE_FETCH="$(timeout "$GH_TIMEOUT_S" gh issue view "$ISSUE_NUM" \
+      --json number,title,labels,body --jq "$OPEN_AC_FILTER" 2>"$GH_ERR_FILE")"
+    GH_RC=$?
+    if [[ $GH_RC -eq 124 ]]; then
+      ISSUE_FAIL="gh issue view timed out after ${GH_TIMEOUT_S}s"
+    elif [[ $GH_RC -ne 0 ]]; then
+      ISSUE_FAIL="gh issue view exited $GH_RC: $(head -n 1 "$GH_ERR_FILE" | cut -c1-200)"
+    elif ! printf '%s' "$ISSUE_FETCH" | jq -e 'type=="object"' >/dev/null 2>&1; then
+      ISSUE_FAIL="gh issue view did not return a JSON object"
+    fi
+    [[ -n "$ISSUE_FAIL" ]] && ISSUE_FETCH='{}'
   fi
 fi
 
@@ -144,29 +192,81 @@ POST_COMPACT_DIRECTIVE="Post-compact recovery: re-read CLAUDE.md + STANDARDS.md 
 If $TASK_FILE is present, read the named handover file in full (the whole handover, line-by-line) before the first action — do not skim, do not assume it is already read.
 Re-read the active /Leader stage section of .claude/commands/Leader.md line-by-line; only then resume, having re-read it."
 
-# Build the additionalContext object.
-CTX_OBJ="$(jq -nc \
-  --arg task "$OPERATOR_TASK" \
-  --argjson issue "$ACTIVE_ISSUE_JSON" \
+# Build the additionalContext object. The gh reply arrives on stdin and the task through
+# --rawfile, so neither is a command-line argument whatever its size.
+CTX_OBJ="$(printf '%s' "$ISSUE_FETCH" | jq -c "${TASK_ARGS[@]}" \
+  --arg num "$ISSUE_NUM" \
+  --arg fail "$ISSUE_FAIL" \
   --argjson checklist "$READ_CHECKLIST_JSON" \
-  --arg directive "$POST_COMPACT_DIRECTIVE" \
-  '{operator_task:$task, active_issue:$issue, reading_checklist:$checklist, post_compact_directive:$directive}')"
+  --arg directive "$POST_COMPACT_DIRECTIVE" '
+  (.open_acs // []) as $open
+  | {operator_task: ($task | sub("\n+$"; "")),
+     active_issue: (.active_issue // {}),
+     ac_status: (if $num == "" then "no Issue (this branch is not solo/issue-N)"
+                 elif $fail != "" then "could not read Issue #\($num) (" + $fail + "), so its open ACs are not loaded: read the Issue"
+                 elif (.ac_count // 0) == 0 then "no **AC lines in the Issue body"
+                 elif ($open | length) == 0 then "all ticked"
+                 else "\($open | length) open" end),
+     open_acs: $open,
+     reading_checklist: $checklist,
+     post_compact_directive: $directive}')"
+
+# The one failure left that would otherwise go blank: jq itself failing on the assembly.
+# Say so in fixed ASCII (printf, no jq) rather than inject an empty context.
+ASSEMBLY_FAILED='SST3 session context NOT loaded: jq failed while assembling it, so the operator task, the active Issue and the post-compact reading list were not injected. Run ~/.claude/hooks/sst3-session-context-injector.sh --test to see the error. Until then read CLAUDE.md, STANDARDS.md and this repo pointer ~/handover/current-task-<repo>.txt yourself before acting.'
 
 if [[ "$MODE" == "--test" ]]; then
-  # Test mode: emit structured form so AC 2.1 jq verification works.
-  jq -nc --argjson ctx "$CTX_OBJ" '{additionalContext:$ctx}'
+  # Test mode: the structured form (open_acs uncut) for jq verification.
+  if [[ -z "$CTX_OBJ" ]]; then
+    printf '{"additionalContext":{"degraded":"%s"}}\n' "$ASSEMBLY_FAILED"
+    exit 0
+  fi
+  printf '%s' "$CTX_OBJ" | jq -c '{additionalContext: .}'
   exit 0
 fi
 
-# Live mode: flatten to string, wrap in Claude Code hook envelope.
-FLAT="$(jq -nr --argjson ctx "$CTX_OBJ" '
-  "=== SST3 Session Context ===\n" +
-  "Operator task: " + ($ctx.operator_task // "(none captured)") + "\n" +
-  "Active Issue: " + (($ctx.active_issue | tostring) // "(none)") + "\n" +
-  "Mandatory reading:\n" + ($ctx.reading_checklist | map("  - " + .) | join("\n")) + "\n" +
-  "Directive: " + $ctx.post_compact_directive')"
+# Live mode: flatten to one string and wrap it in the Claude Code hook envelope. Claude
+# Code caps additionalContext at 10,000 characters; past that it shows only a file path and
+# a 2,000-character preview (code.claude.com/docs/en/hooks). So the directive and the
+# checklist go first (they survive even in a preview), then the task, then the Issue, and the
+# open-AC list is cut to the room left, ending "+N more: read the Issue". The task is cut
+# only if it alone would push past the limit (its full text stays in the pointer file).
+CTX_CAP=10000     # Claude Code's additionalContext limit (code.claude.com/docs/en/hooks)
+CTX_MARGIN=500    # headroom: jq counts code points, Claude Code counts UTF-16 units
+FLAT=""
+if [[ -n "$CTX_OBJ" ]]; then
+  FLAT="$(printf '%s' "$CTX_OBJ" | jq -r --argjson cap "$CTX_CAP" --argjson margin "$CTX_MARGIN" '
+    ("=== SST3 Session Context ===\n"
+     + "Directive: " + .post_compact_directive + "\n"
+     + "Mandatory reading:\n" + (.reading_checklist | map("  - " + .) | join("\n")) + "\n") as $head
+    | ("Active Issue: " + (.active_issue | tostring) + "\n"
+       + "Open ACs: " + .ac_status + "\n") as $issue
+    | (if .operator_task == "" then "(none captured)" else .operator_task end) as $task
+    | "\n(cut to fit the context limit: read the rest in the pointer file named in the Directive)" as $task_cut
+    | "  +99999 more: read the Issue\n" as $more_reserve
+    | ($cap - $margin - ($head | length) - ("Operator task: \n" | length)
+       - ($issue | length) - ($more_reserve | length)) as $task_room
+    | (if ($task | length) > $task_room
+         then $task[0:([($task_room - ($task_cut | length)), 0] | max)] + $task_cut
+         else $task end) as $task_out
+    | ($task_room - ($task_out | length)) as $ac_room
+    | (.open_acs | map("  - " + . + "\n")) as $lines
+    | (if ($lines | map(length) | add // 0) <= ($ac_room + ($more_reserve | length))
+         then {kept: $lines, more: 0}
+         else (reduce $lines[] as $l ({kept: [], used: 0, full: false};
+                 if .full then .
+                 elif .used + ($l | length) <= $ac_room then .kept += [$l] | .used += ($l | length)
+                 else .full = true end)
+               | {kept, more: (($lines | length) - (.kept | length))})
+       end) as $fit
+    | $head + "Operator task: " + $task_out + "\n" + $issue
+      + ($fit.kept | join(""))
+      + (if $fit.more > 0 then "  +\($fit.more) more: read the Issue\n" else "" end)')"
+fi
+if [[ -z "$FLAT" ]]; then
+  printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$ASSEMBLY_FAILED"
+  exit 0
+fi
 
-jq -nc \
-  --arg flat "$FLAT" \
-  '{hookSpecificOutput:{hookEventName:"SessionStart", additionalContext:$flat}}'
+printf '%s' "$FLAT" | jq -Rsc '{hookSpecificOutput:{hookEventName:"SessionStart", additionalContext:.}}'
 exit 0

@@ -33,24 +33,24 @@ Issue #83 finds Stage 3 instructions unclear about commit frequency.
 
 ## Common Failure Scenarios
 
-### Scenario 0: ExitWorktree refuse — stale local main vs origin/master
+### Scenario 0: ExitWorktree refuse — stale local main vs origin/<default>
 
 **Symptoms**:
 - `ExitWorktree action:remove` (or `action:remove discard_changes:true`) returns refusal
 - Refusal message references "commits not on the original branch" or "unmerged commits"
-- The worktree's solo branch IS server-merged on origin/master (Gate-2 push succeeded)
+- The worktree's solo branch IS server-merged on origin/<default> (Gate-2 push succeeded)
 
-**Root Cause**: the EnterWorktree session was created against a local main/master that is now BEHIND origin/master. Gate-2's server-side fast-forward advanced origin/master, but the operator's local main ref was not refreshed. ExitWorktree compares the worktree's branch against the LOCAL main, sees commits-not-on-main, and refuses removal to protect (what it sees as) un-merged work.
+**Root Cause**: the EnterWorktree session was created against a local main/master that is now BEHIND origin/<default>. Gate-2's server-side fast-forward advanced origin/<default>, but the operator's local main ref was not refreshed. ExitWorktree compares the worktree's branch against the LOCAL main, sees commits-not-on-main, and refuses removal to protect (what it sees as) un-merged work.
 
 **Recovery Steps**:
-1. From the main-clone (NOT from inside the worktree), refresh the local master ref:
-   - `git -C <main-clone> fetch origin master`
+1. From the main-clone (NOT from inside the worktree), refresh the local default-branch ref:
+   - `git -C <main-clone> fetch origin <default>`
 2. Verify local main now matches the server-merged tip:
-   - `git -C <main-clone> log origin/master..HEAD` should be empty (no local commits ahead)
+   - `git -C <main-clone> log origin/<default>..HEAD` should be empty (no local commits ahead)
 3. Re-invoke `ExitWorktree action:remove` from inside the worktree (or `discard_changes:true` if appropriate per the operator's risk tolerance — only after the verification above confirms nothing is actually un-merged)
 
 **Prevention**:
-- After a Gate-2 server-FF push succeeds, run `git -C <main-clone> fetch origin master` to refresh the local main ref BEFORE ExitWorktree
+- After a Gate-2 server-FF push succeeds, run `git -C <main-clone> fetch origin <default>` to refresh the local main ref BEFORE ExitWorktree
 - Consider running `git fetch --prune` periodically on the main clone during multi-worktree sessions to keep refs current
 
 **Reference**:

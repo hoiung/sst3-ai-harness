@@ -53,13 +53,13 @@
 ## Acceptance Criteria
 
 ### [Phase 1: Description]
-> **PHASE CHECKPOINT**: After this phase, post a checkpoint comment to the issue and CONTINUE to the next phase. Do NOT pause for user. Stop only if remaining nears ~50% (then auto-`/handover` + compact + CONTINUE on long work; never below 50% remaining), a destructive action needs consent, you are genuinely stuck, or the task is complete.
+> **PHASE CHECKPOINT**: After this phase, post a checkpoint comment to the issue and CONTINUE to the next phase. Do NOT pause for user. Stop only if remaining nears ~50% (write the handover and stop with `Needs you: /compact`, then continue after it; never below 50% remaining), a destructive action needs consent, you are genuinely stuck, or the task is complete.
 
 - [ ] [Specific acceptance criterion]
 - [ ] [Specific acceptance criterion]
 
 ### [Phase 2: Description]
-> **PHASE CHECKPOINT**: After this phase, post a checkpoint comment to the issue and CONTINUE to the next phase. Do NOT pause for user. Stop only if remaining nears ~50% (then auto-`/handover` + compact + CONTINUE on long work; never below 50% remaining), a destructive action needs consent, you are genuinely stuck, or the task is complete.
+> **PHASE CHECKPOINT**: After this phase, post a checkpoint comment to the issue and CONTINUE to the next phase. Do NOT pause for user. Stop only if remaining nears ~50% (write the handover and stop with `Needs you: /compact`, then continue after it; never below 50% remaining), a destructive action needs consent, you are genuinely stuck, or the task is complete.
 
 - [ ] [Specific acceptance criterion]
 - [ ] [Specific acceptance criterion]
@@ -186,13 +186,13 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
   - Files modified
   - Key changes made
   - Any blockers or scope changes
-- [ ] **Check context memory**: on long/multi-phase work, when remaining nears ~50% (~500K of 1M) the agent auto-runs `/handover` + compact + CONTINUE; never operate below 50% remaining.
+- [ ] **Check context memory**: on long/multi-phase work, when remaining nears ~50% (~500K of 1M) the agent writes the handover and stops with `Needs you: /compact`, then continues after it; never operate below 50% remaining.
 - [ ] **Commit after EACH file change**: `git add {file} && git commit -m "type: description (#issue)" && git push`
 - [ ] **NEVER use `git add -A` or `git add .`** — stage files individually by name only
 
 #### Context Management (For Long Issues)
-- [ ] **After each phase**: Check context — on long work, when remaining nears ~50% (~500K of 1M) auto-`/handover` + compact + CONTINUE; never below 50% remaining
-- [ ] **At ~50% remaining (long work)**: auto-run `/handover`, post checkpoint, compact, then CONTINUE — do not stop to ask
+- [ ] **After each phase**: Check context — on long work, when remaining nears ~50% (~500K of 1M) write the handover and stop with `Needs you: /compact`, then continue after it; never below 50% remaining
+- [ ] **At ~50% remaining (long work)**: run `/handover`, post the checkpoint and stop with `Needs you: /compact`; after the compact, continue without asking
 - [ ] **Below 50% remaining**: never operate here — the ~50%-remaining trigger should have fired first
 - [ ] **Before any risky operation**: Ensure checkpoint posted (compaction could happen anytime)
 

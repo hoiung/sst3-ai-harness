@@ -3,7 +3,7 @@
 
 # Session Handover Template
 
-Use when remaining nears ~50% of the model window (~500K of 1M, ~100K of 200K) — on long / multi-phase work the agent auto-runs this `/handover` + compact, then CONTINUES post-compact; never operate below 50% remaining. Phase checkpoints post to the Issue and keep working — see STANDARDS.md "Keep Going Until Done".
+Use when remaining nears ~50% of the model window (~500K of 1M, ~100K of 200K) — on long / multi-phase work the agent runs this `/handover` and stops with `Needs you: /compact`, then continues after the compact; never operate below 50% remaining. Phase checkpoints post to the Issue and keep working — see STANDARDS.md "Keep Going Until Done".
 
 ## Critical: Two-Step Process
 
@@ -171,7 +171,7 @@ That's it! The checkpoint in Issue #X has all details.
 ## When to Create Handover
 
 ### Automatic Triggers
-- Remaining nears ~50% of the window (~500K of 1M, ~100K of 200K) — on long / multi-phase work the agent auto-`/handover` + compact + continues here; never operate below 50% remaining
+- Remaining nears ~50% of the window (~500K of 1M, ~100K of 200K) — on long / multi-phase work the agent writes the handover and stops with `Needs you: /compact`, then continues here after it; never operate below 50% remaining
 - System warning about approaching token limit
 
 ### Manual Triggers

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# sst3-page-review.sh — a change a person sees rendered is not done until a picture per
-# declared viewport of each touched page has been taken and READ (dotfiles#583).
+# sst3-page-review.sh — a change a person sees rendered is not done until a picture at
+# each declared viewport of every touched page has been taken and READ (dotfiles#583); a
+# moving page (motion_files) also its film sheets and reduced-motion still from
+# `shoot.py --film` (dotfiles#589).
 #
 # WIRED (claude/settings.json)   PostToolUse Edit|Write → edit    PostToolUse Read → read
 #                                PreToolUse Bash        → bash    Stop             → stop

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """_lib-page-review.py — the page-review gate behind sst3-page-review.sh (dotfiles#583).
 
-WHAT  A change a person sees rendered is not done until a picture per declared viewport of
-      each touched page, taken after the change, has been opened with Read by the agent
-      doing the work (rule: standards/STANDARDS.md "Run procedure", blast radius).
+WHAT  A change a person sees rendered is not done until a picture at each declared viewport
+      of every touched page, taken after the change, has been opened with Read by the agent
+      doing the work; a moving page (motion_files) also its film sheets and reduced-motion
+      still from `shoot.py --film` (rule: standards/STANDARDS.md "Run procedure",
+      blast radius; dotfiles#589).
       This file decides; sst3-page-review.sh only sets the defaults and checks python3.
 
 EVENTS (argv[1]; the hook JSON on stdin)
@@ -21,25 +23,42 @@ EVENTS (argv[1]; the hook JSON on stdin)
 PAGE FILES  per work tree, from <root>/.design-fidelity.json (read by this file; shoot.py
       reads base_url, pages, viewports from the same file):
         page_files        list of globs, or {glob: [page labels from `pages`]}
-        ignore_files      globs dropped from both kinds below
+        ignore_files      globs dropped from every kind below
         fixed_size_files  globs of true-size outputs (print PDF, A4 sheet, social card)
+        motion_files      globs of page sources that move (CSS or JS animation, a <video>,
+                          scroll-driven motion); each must also match a page_files glob,
+                          which gives its labels; absent = []. A value that is not a list
+                          of globs makes every page file a moving one, and a glob matching
+                          no page_files glob still marks its files as moving (unlabelled):
+                          a bad value never switches the gate off. Either is told at the
+                          edit and at Stop (audited bad-map).
         viewports         [{"name","width","height"}]; default DEFAULT_VIEWPORTS
       Globs are fnmatch on the repo-relative POSIX path (`*` crosses `/`). With no
-      page_files key, DEFAULT_PAGE_SUFFIXES minus DEFAULT_NOT_PAGES are pages.
+      page_files key, DEFAULT_PAGE_SUFFIXES minus DEFAULT_NOT_PAGES are pages. A file's kind
+      is decided in this order: ignored, fixed-size, moving, page.
 
 SATISFIED  per repo and group, T = the newest change in the group (recorded edit; dirty
       file mtime from `git status`, files newer than the session's start; at push, the
       commit time of page files in the commits the push brings onto <remote>/<dst>, those
       already on the remote's solo branch included):
         unlabelled pages  each viewport has a counted PNG with mtime > T and read > T; a
-                          PNG counts for the widest declared viewport no wider than it
+                          PNG counts for the widest declared viewport no wider than it.
+                          Film files (`*-film-*.png`, `*-still.png`) never count here
         label L           each viewport has `<L>-<viewport name>.png` (shoot.py's names)
                           with mtime > T and read > T
+        moving page       each viewport has, from one folder, `<X>-<viewport>.png`,
+                          `<X>-<viewport>-still.png` and every sheet its
+                          `<X>-<viewport>-film.json` lists (`shoot.py --film`'s names; X is
+                          the label, or any name for an unlabelled group), the list and
+                          each picture with mtime > T, each picture read > T. Matched by
+                          name only, never by width
         fixed-size        one counted picture of any kind with mtime > T and read > T
       CONTENT  a file of a satisfied group whose last write is older than its pictures has
-      its git blob id kept ("pictured"). A changed file whose bytes (the work tree's, and at
-      a push the pushed commit's) still equal that id is not pending: a pre-commit stash, a
-      rebase or a merge moves file and commit times without changing what was pictured.
+      its git blob id kept ("pictured"), with the kind it was satisfied as. A changed file
+      whose bytes (the work tree's, and at a push the pushed commit's) still equal that id is
+      not pending: a pre-commit stash, a rebase or a merge moves file and commit times without
+      changing what was pictured. A moving file matches only a record kept as moving, so a
+      file pictured with stills before motion_files named it is pending again.
       DELETED page files are skipped at Stop and at push alike (nothing is left to picture).
       A page edited by Bash and committed in the same turn is not dirty at Stop: the push
       gate is where it is checked.
@@ -51,7 +70,8 @@ STATE  $SST3_PAGE_REVIEW_STATE_DIR/<session>.json, written temp + rename:
                                                # or still pending at it
        "reads": [{"path", "width", "height", "mtime", "read"}],   # last MAX_READS
        "stop_blocks": {"key": str, "count": int},
-       "pictured": {root: {relpath: [blob, mtime]}},   # bytes a read picture showed
+       "pictured": {root: {relpath: [blob, mtime, kind]}},   # bytes a read picture showed
+                                               # (an older 2-item record reads as "page")
        "kinds": {root: {relpath: [kind, labels]}},     # classified at the edit, so a
        "maps": {root: {viewports, pages, base_url}},   # removed work tree is still judged
        "gone_told": [root],                    # removed work trees already audited
@@ -146,6 +166,8 @@ VAR_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 SHELLS = ("sh", "bash", "dash", "zsh", "ksh", "mksh", "ash")
 LOOK_FOR = ("Then Read every picture and look for cut, overlapping or badly wrapped text, alignment, "
             "wrong sums, missing details and anything hard to use. Fix what you find, then finish.")
+FILM_MARK = re.compile(rb"^FILM_MODE\s*=", re.M)   # shoot.py's film-mode constant (dotfiles#589)
+SHOOT_MAX_BYTES = 512 * 1024        # shoot.py is read for FILM_MARK only up to this size
 SHOOT_INSTALLED = os.path.expanduser("~/.claude/skills/design-fidelity/scripts/shoot.py")
 SHOOT_PLUGIN_GLOB = os.path.expanduser(
     "~/.claude/plugins/cache/*/design-fidelity/*/skills/design-fidelity/scripts/shoot.py")
@@ -427,13 +449,13 @@ _MAPS: dict[str, dict] = {}
 
 
 def load_map(root: str, session: str, event: str) -> dict:
-    """The repo's map, normalised: page_globs [(glob, labels)], ignore, fixed, viewports,
-    pages, base_url, path, error. Cached per run."""
+    """The repo's map, normalised: page_globs [(glob, labels)], ignore, fixed, motion,
+    motion_all, viewports, pages, base_url, path, error. Cached per run."""
     if root in _MAPS:
         return _MAPS[root]
     path = os.path.join(root, MAP_NAME)
-    m = {"path": None, "page_globs": None, "ignore": [], "fixed": [], "viewports": DEFAULT_VIEWPORTS,
-         "pages": {}, "base_url": None, "error": None}
+    m = {"path": None, "page_globs": None, "ignore": [], "fixed": [], "motion": [], "motion_all": False,
+         "viewports": DEFAULT_VIEWPORTS, "pages": {}, "base_url": None, "error": None}
     if os.path.isfile(path):
         try:
             with open(path, encoding="utf-8") as f:  # sst3-sec: justified: the repo's own .design-fidelity.json, parsed as JSON only
@@ -468,8 +490,30 @@ def load_map(root: str, session: str, event: str) -> dict:
             m = {**m, "path": None, "page_globs": None, "ignore": [], "fixed": [],
                  "viewports": DEFAULT_VIEWPORTS, "error": f"{path} does not parse ({exc}); default page kinds used"}
             audit(event, session, "bad-map", repo=root, detail=m["error"])
+        else:
+            bad = set_motion(raw.get("motion_files", []), m)
+            if bad:
+                m["error"] = f"{path}: {bad}"
+                audit(event, session, "bad-map", repo=root, detail=m["error"])
     _MAPS[root] = m
     return m
+
+
+def set_motion(val, m: dict) -> str | None:
+    """Put motion_files into the map; return what is wrong with its value. A bad value keeps
+    the gate on (fail closed), never drops back to plain pages."""
+    if not (isinstance(val, list) and all(isinstance(g, str) for g in val)):
+        m["motion_all"] = True
+        return "motion_files must be a list of globs; every page file counts as moving until it is fixed"
+    m["motion"] = list(val)
+    page = [g for g, _ in m["page_globs"] or []]
+    # Loose = overlaps no page glob either way (a wider motion glob such as *.js covers hero.js).
+    loose = [g for g in val if not any(g == pg or fnmatch.fnmatchcase(g, pg) or fnmatch.fnmatchcase(pg, g)
+                                       for pg in page)]
+    if loose:
+        return (f"motion_files {', '.join(loose)} match no page_files glob (each must, to give its page "
+                f"labels); their files count as unlabelled moving pages until it is fixed")
+    return None
 
 
 def _any(rel: str, globs) -> bool:
@@ -477,11 +521,13 @@ def _any(rel: str, globs) -> bool:
 
 
 def classify(rel: str, m: dict) -> tuple[str | None, list[str]]:
-    """('page' | 'fixed' | None, labels) for a repo-relative POSIX path."""
+    """('page' | 'fixed' | 'motion' | None, labels) for a repo-relative POSIX path, in the
+    order ignored, fixed-size, moving, page. A moving file takes its labels from page_files."""
     if _any(rel, m["ignore"]):
         return None, []
     if _any(rel, m["fixed"]):
         return "fixed", []
+    moving = _any(rel, m["motion"])
     if m["page_globs"] is not None:
         labels: list[str] = []
         hit = False
@@ -489,7 +535,11 @@ def classify(rel: str, m: dict) -> tuple[str | None, list[str]]:
             if fnmatch.fnmatchcase(rel, g):
                 hit = True
                 labels.extend(x for x in ls if x not in labels)
-        return ("page", labels) if hit else (None, [])
+        if not (hit or moving):
+            return None, []
+        return ("motion" if moving or m["motion_all"] else "page"), labels
+    if moving:
+        return "motion", []
     parts = rel.split("/")
     name = parts[-1]
     if not name.lower().endswith(DEFAULT_PAGE_SUFFIXES):
@@ -498,7 +548,7 @@ def classify(rel: str, m: dict) -> tuple[str | None, list[str]]:
         return None, []
     if any(fnmatch.fnmatchcase(name, g) for g in DEFAULT_NOT_PAGES["names"]):
         return None, []
-    return "page", []
+    return ("motion" if m["motion_all"] else "page"), []
 
 
 def relpath(root: str, path: str) -> str:
@@ -512,6 +562,41 @@ def viewport_for(width: int | None, viewports: list[dict]) -> dict | None:
         return None
     fits = [v for v in viewports if v["width"] <= width]
     return max(fits, key=lambda v: v["width"]) if fits else None
+
+
+def is_film_file(path: str) -> bool:
+    """A `shoot.py --film` frame, sheet or still: matched by name only, never by width."""
+    name = os.path.basename(path)
+    return name.endswith(".png") and ("-film-" in name or name.endswith("-still.png"))
+
+
+def film_set(fresh: list[dict], label: str, v: dict, t: float) -> list[dict]:
+    """The newest complete film set for one viewport among the fresh reads, or []: from one
+    folder, `<X>-<v>.png`, `<X>-<v>-still.png` and every sheet `<X>-<v>-film.json` lists,
+    the list written after t. X is the label, or any name for an unlabelled group ("")."""
+    by_path = {r["path"]: r for r in fresh}
+    tail = f"-{v['name']}-still.png"
+    for r in reversed(fresh):
+        name = os.path.basename(r["path"])
+        x = name[:-len(tail)] if name.endswith(tail) else ""
+        if not x or (label and x != label):
+            continue
+        d, stem = os.path.dirname(r["path"]), f"{x}-{v['name']}"
+        listing = os.path.join(d, f"{stem}-film.json")
+        try:
+            if os.path.getmtime(listing) <= t:
+                continue
+            with open(listing, encoding="utf-8") as f:  # sst3-sec: justified: a shoot.py film list beside a picture the agent read, parsed as JSON only
+                sheets = json.load(f).get("sheets")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if not (isinstance(sheets, list) and sheets and all(
+                isinstance(s, str) and s and os.path.basename(s) == s for s in sheets)):
+            continue
+        want = [os.path.join(d, f"{stem}.png"), r["path"]] + [os.path.join(d, s) for s in sheets]
+        if all(p in by_path for p in want):
+            return [by_path[p] for p in want]
+    return []
 
 
 def new_untracked(root: str, m: dict, since: float, listing: bytes) -> tuple[list[str], Ran | None]:
@@ -660,7 +745,7 @@ def gone_map(root: str, st: dict) -> dict:
     """The map of a removed work tree: its viewports and pages as kept at the edit."""
     snap = st["maps"].get(root) or {}
     vps = snap.get("viewports")
-    return {"path": None, "page_globs": None, "ignore": [], "fixed": [],
+    return {"path": None, "page_globs": None, "ignore": [], "fixed": [], "motion": [], "motion_all": False,
             "viewports": vps if isinstance(vps, list) and vps else DEFAULT_VIEWPORTS,
             "pages": snap.get("pages") if isinstance(snap.get("pages"), dict) else {},
             "base_url": None, "error": None}
@@ -704,10 +789,20 @@ def others_edited(root: str, session: str, mtimes: dict[str, float]) -> set[str]
     return theirs
 
 
-def same_as_pictured(root: str, rel: str, want: list, *, worktree: bool, pushed_blob: str | None) -> bool:
+def kept_kind(want: list) -> str:
+    """The kind a pictured record was satisfied as; a record written before kinds were kept
+    held a page's stills."""
+    return want[2] if len(want) > 2 and isinstance(want[2], str) else "page"
+
+
+def same_as_pictured(root: str, rel: str, want: list, *, worktree: bool, pushed_blob: str | None,
+                     moving: bool = False) -> bool:
     """The file still holds the bytes its pictures showed: in the work tree (when it changed
-    there) and in the pushed commit (when it is pushed)."""
-    if not (isinstance(want, list) and len(want) == 2 and isinstance(want[0], str)):
+    there) and in the pushed commit (when it is pushed). A moving file needs a record kept as
+    moving: stills taken before motion_files named it show none of its motion."""
+    if not (isinstance(want, list) and len(want) in (2, 3) and isinstance(want[0], str)):
+        return False
+    if moving and kept_kind(want) != "motion":
         return False
     if pushed_blob is not None and pushed_blob != want[0]:
         return False
@@ -723,11 +818,13 @@ def same_as_pictured(root: str, rel: str, want: list, *, worktree: bool, pushed_
 
 
 def remember_pictured(st: dict, p: dict) -> None:
-    """Keep the blob id of each file whose pictures were all read after its last write."""
+    """Keep the blob id of each file whose pictures were all read after its last write, with
+    the kind it was satisfied as (a moving record also stands for a plain page's stills)."""
     root = p["root"]
     if p.get("gone"):
         return
     kept = st["pictured"].setdefault(root, {})
+    kinds = p.get("file_kinds", {})
     for rel, pic_time in p.get("pictured_files", {}).items():
         path = os.path.join(root, rel)
         try:
@@ -736,12 +833,13 @@ def remember_pictured(st: dict, p: dict) -> None:
             continue
         if mt > pic_time:
             continue                    # written after the pictures were taken: not what they show
+        kind = kinds.get(rel, "page")
         old = kept.get(rel)
-        if isinstance(old, list) and len(old) == 2 and old[1] == mt:
+        if isinstance(old, list) and len(old) in (2, 3) and old[1] == mt and kept_kind(old) in (kind, "motion"):
             continue
         b = blob_id(path)
         if b:
-            kept[rel] = [b, mt]
+            kept[rel] = [b, mt, kind]
 
 
 def pending_for(root: str, st: dict, session: str, event: str, *, scan: bool,
@@ -777,7 +875,8 @@ def pending_for(root: str, st: dict, session: str, event: str, *, scan: bool,
     kept = st["pictured"].get(root, {})
     same = [rel for rel in p["files"] if rel in kept and same_as_pictured(
         root, rel, kept[rel], worktree=rel in in_tree,
-        pushed_blob=(pushed_blobs or {}).get(rel, "") if rel in pushed else None)]
+        pushed_blob=(pushed_blobs or {}).get(rel, "") if rel in pushed else None,
+        moving=p["file_kinds"].get(rel) == "motion")]
     if not same:
         return p
     for rel in same:
@@ -789,13 +888,14 @@ def pending_for(root: str, st: dict, session: str, event: str, *, scan: bool,
 
 def judge(root: str, changed: dict[str, float], m: dict, st: dict, gone: bool) -> dict:
     """Group the changed files and check each group's pictures (SATISFIED in the header)."""
-    groups: dict[str, dict] = {}        # "" = unlabelled pages, "\0fixed" = fixed-size, else a label
+    groups: dict[tuple[str, str], dict] = {}   # (kind, label); label "" = unlabelled
+    file_kinds: dict[str, str] = {}
     for rel, t in changed.items():
         kind, labels = kind_of(root, rel, m, st, gone)
         if kind is None:
             continue
-        keys = ["\0fixed"] if kind == "fixed" else (labels or [""])
-        for k in keys:
+        file_kinds[rel] = kind
+        for k in [(kind, "")] if kind == "fixed" else [(kind, lb) for lb in labels or [""]]:
             g = groups.setdefault(k, {"t": 0.0, "files": []})
             g["t"] = max(g["t"], t)
             g["files"].append(rel)
@@ -803,15 +903,17 @@ def judge(root: str, changed: dict[str, float], m: dict, st: dict, gone: bool) -
     vps = m["viewports"]
     files: list[str] = []
     labels_pending: list[str] = []
+    motion_labels: list[str] = []
     unread: dict[str, dict] = {}
+    motion_unread: dict[str, dict] = {}
     fixed_unread = False
     t_last = None
     counted: list[str] = []
     seen_at: dict[str, float] = {}      # file -> when its satisfied groups' pictures were taken
-    for key, g in groups.items():
+    for (kind, key), g in groups.items():
         t = g["t"]
         fresh = [r for r in reads if r["mtime"] > t and r["read"] > t]
-        if key == "\0fixed":
+        if kind == "fixed":
             if fresh:
                 counted.append(fresh[-1]["path"])
                 for f in g["files"]:
@@ -822,13 +924,16 @@ def judge(root: str, changed: dict[str, float], m: dict, st: dict, gone: bool) -
             missing = []
             used = []
             for v in vps:
-                if key == "":
-                    hit = [r for r in fresh if viewport_for(r.get("width"), vps) is v]
+                if kind == "motion":
+                    hit = film_set(fresh, key, v, t)
+                elif key == "":
+                    hit = [r for r in fresh if not is_film_file(r["path"])
+                           and viewport_for(r.get("width"), vps) is v][-1:]
                 else:
-                    hit = [r for r in fresh if os.path.basename(r["path"]) == f"{key}-{v['name']}.png"]
+                    hit = [r for r in fresh if os.path.basename(r["path"]) == f"{key}-{v['name']}.png"][-1:]
                 if hit:
-                    counted.append(hit[-1]["path"])
-                    used.append(hit[-1]["mtime"])
+                    counted.extend(r["path"] for r in hit)
+                    used.append(min(r["mtime"] for r in hit))
                 else:
                     missing.append(v)
             if not missing:
@@ -837,18 +942,24 @@ def judge(root: str, changed: dict[str, float], m: dict, st: dict, gone: bool) -
                 continue
             for v in missing:
                 unread[v["name"]] = v
-            if key:
+                if kind == "motion":
+                    motion_unread[v["name"]] = v
+            if key and key not in labels_pending:
                 labels_pending.append(key)
+            if kind == "motion" and key and key not in motion_labels:
+                motion_labels.append(key)
         files.extend(f for f in g["files"] if f not in files)
         t_last = t if t_last is None else max(t_last, t)
     pictured_files = {f: t for f, t in seen_at.items() if f not in files}
     if not files:
         return {"satisfied": True, "counted": sorted(set(counted)), "root": root, "gone": gone,
-                "pictured_files": pictured_files}
+                "pictured_files": pictured_files, "file_kinds": file_kinds}
     return {"satisfied": False, "root": root, "files": sorted(files), "labels": sorted(labels_pending),
             "unread": [unread[v["name"]] for v in vps if v["name"] in unread], "fixed_unread": fixed_unread,
+            "motion_unread": [motion_unread[v["name"]] for v in vps if v["name"] in motion_unread],
+            "motion_labels": sorted(motion_labels),
             "since": t_last, "map": m, "counted": sorted(set(counted)), "gone": gone,
-            "pictured_files": pictured_files}
+            "pictured_files": pictured_files, "file_kinds": file_kinds}
 
 
 # ------------------------------------------------------------------- message ---
@@ -865,6 +976,15 @@ def shoot_py() -> tuple[str | None, str | None]:
         return hits[-1], None
     return None, ("design-fidelity's shoot.py is not installed: run <your-dotfiles-clone>/scripts/install.sh from the dotfiles "
                   "clone, or install the design-fidelity plugin from the sst3-skills marketplace")
+
+
+def has_film_mode(path: str) -> bool:
+    """The shoot.py found carries FILM_MODE (an older copy has no --film)."""
+    try:
+        with open(path, "rb") as f:  # sst3-sec: justified: the shoot.py the message names, searched for one constant, never run
+            return bool(FILM_MARK.search(f.read(SHOOT_MAX_BYTES)))
+    except OSError:
+        return False
 
 
 def shoot_command(p: dict, session: str) -> list[str]:
@@ -887,6 +1007,12 @@ def shoot_command(p: dict, session: str) -> list[str]:
         cmd += ["--base-url", "<the page's URL>"]
         lines.append("              (start the repo's build or server first if the page is not served yet)")
     cmd += ["--out-dir", out_dir]
+    if p.get("motion_unread"):
+        cmd.append("--film")            # it writes the plain pictures too, so one run covers every group
+        if not has_film_mode(path):
+            lines.append(f"  {tilde(path)} has no film mode (no FILM_MODE): update design-fidelity first: run "
+                         f"<your-dotfiles-clone>/scripts/install.sh from the dotfiles clone, or update the design-fidelity plugin from "
+                         f"the sst3-skills marketplace")
     import shlex
     shown = " ".join(c if c.startswith("<") or ":<" in c else shlex.quote(c) for c in cmd)
     return [f"  Take them:  {shown}"] + lines
@@ -909,6 +1035,13 @@ def repo_lines(p: dict, session: str, head: str) -> list[str]:
             out.append(f"  A page's picture counts only when named <page>-<viewport>.png, the names shoot.py "
                        f"writes (e.g. {p['labels'][0]}-{v0}.png); a picture taken another way must be saved "
                        f"under that name.")
+        if p.get("motion_unread"):
+            x = (p.get("motion_labels") or ["page"])[0]
+            v1 = p["motion_unread"][0]["name"]
+            out.append(f"  A moving page (motion_files) also needs, per viewport and from one `shoot.py --film` "
+                       f"run, its film sheets and reduced-motion still: {x}-{v1}.png, every "
+                       f"{x}-{v1}-film-sheet-<k>.png that {x}-{v1}-film.json lists, and {x}-{v1}-still.png "
+                       f"(still unread for: {', '.join(v['name'] for v in p['motion_unread'])}).")
         if not p.get("gone"):           # a removed tree has no map or server to shoot from
             out += shoot_command(p, session)
     if p["fixed_unread"]:
@@ -938,6 +1071,8 @@ def flat(pend: list[dict], key: str) -> list[str]:
 
 def required(pend: list[dict]) -> list[str]:
     return [f"{p['root']}:{v['name']}" for p in pend for v in p.get("unread", [])] + \
+           [f"{p['root']}:{v['name']}-{part}" for p in pend for v in p.get("motion_unread", [])
+            for part in ("film", "still")] + \
            [f"{p['root']}:fixed-size" for p in pend if p.get("fixed_unread")]
 
 
@@ -954,6 +1089,10 @@ def on_edit(payload: dict, session: str) -> int:
         return 0
     m = load_map(root, session, "edit")
     kind, labels = classify(rel, m)
+    if m["error"] and (kind is not None or rel == MAP_NAME):   # a bad map is told at the edit too
+        note = f"sst3-page-review: {m['error']}"
+        print(json.dumps({"systemMessage": note, "hookSpecificOutput": {
+            "hookEventName": "PostToolUse", "additionalContext": note}}))
     if kind is None:
         return 0
     st, _ = load_state(session, payload, "edit")

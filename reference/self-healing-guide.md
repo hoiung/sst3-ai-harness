@@ -284,8 +284,7 @@ Issue #83 finds Stage 3 instructions unclear about commit frequency.
    ```
 3. **For mixed commits** (CAREFUL - manual extraction required):
    ```bash
-   # Option A: Cherry-pick good changes to new branch
-   git checkout -b recovery-good-changes
+   # Option A: cherry-pick the good changes in the current worktree (no new branch: CLAUDE.md "Branch Safety")
    git cherry-pick -n <mixed-commit-hash>
    # Manually remove bad changes from staging
    git reset HEAD <bad-files>

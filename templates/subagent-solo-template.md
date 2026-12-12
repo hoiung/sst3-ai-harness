@@ -9,23 +9,19 @@
 
 ## Execution Guardrails (MANDATORY)
 
-Read `../standards/STANDARDS.md` and `[repository]/CLAUDE.md` in full before starting. All work must follow Quality First, JBGE, LMCE, Fail Fast, Use Existing Before Building, Modularity (defined in STANDARDS.md). Git workflow per `../templates/issue-template.md` Solo Assignment section: commit per file, never `git add -A`, merge to main BEFORE user review.
+All work must follow Quality First, JBGE, LMCE, Fail Fast, Use Existing Before Building, Modularity (defined in STANDARDS.md). Git workflow: WORKFLOW.md "Branch & Commit Discipline".
 
 ### Before Starting Work
 - [ ] Read CLAUDE.md in full
-- [ ] Read STANDARDS.md in full
+- [ ] `bash $SST3/load-stage-rules.sh 4` (`../claude/commands/SST3-solo.md` "Before Starting Work")
 - [ ] Read Issue line-by-line (not skim)
 - [ ] List 3-5 key scope items as evidence of reading
 - [ ] Create solo branch: `git checkout -b solo/issue-{number}-{description}`
 
 ### During Work (At Each Phase Checkpoint)
-- [ ] **Post checkpoint to Issue comment** with:
-  - Phase completed
-  - Files modified
-  - Key changes made
-  - Any blockers or scope changes
-- [ ] **Check context memory**: keep going. On long work, when remaining nears ~50% (~500K of 1M / ~100K of 200K) write the handover and stop with `Needs you: /compact`, then continue after it; never operate below 50% remaining. Stop ONLY at the ~50%-remaining trigger, destructive-action consent, genuinely stuck, or task complete (STANDARDS.md "Keep Going Until Done")
-- [ ] **Commit after EACH file change**: `git add {file} && git commit -m "type: description (#issue)" && git push`
+- [ ] **Post checkpoint to Issue comment** (format: WORKFLOW.md "Checkpoint Format"), plus any blockers or scope changes
+- [ ] **Check context memory**: keep going; on long work, at ~50% remaining write the handover and stop with `Needs you: /compact` (the stops: STANDARDS.md "Keep Going Until Done")
+- [ ] **Commit after EACH file change** (commands: WORKFLOW.md "Branch & Commit Discipline")
 
 ### After Compact (Context Recovery)
 - [ ] Re-read CLAUDE.md
@@ -54,18 +50,7 @@ Read `../standards/STANDARDS.md` and `[repository]/CLAUDE.md` in full before sta
 
 ## Update Checkboxes Progressively
 
-```python
-mcp__github-checkbox__update_issue_checkbox(
-    issue_number=[NUMBER],
-    checkbox_text="[Exact checkbox text without [ ] prefix]",
-    evidence="[Concise proof: what you did, key results]"
-)
-```
-
-**Evidence Format**:
-- **Quick fix**: `Fixed [issue] in [file]: [1-line description]`
-- **File edit**: `Updated [file] lines [X-Y]: [change]`
-- **Validation**: `Verified [criteria]: [result]`
+Tick each Acceptance Criteria box as it completes with `mcp__github-checkbox__update_issue_checkbox` and evidence. Rule: `../standards/ANTI-PATTERNS.md` AP #20; evidence patterns: `../reference/tool-selection-guide.md` "Example 2".
 
 ---
 
@@ -105,5 +90,6 @@ End final message with these sections:
 - [ ] Work through checklist WITH user
 - [ ] **WAIT** for user approval
 - [ ] User approves
+- [ ] Post closing-summary comment (sentinel `<!-- sst3-closing-summary -->` on its own line; C18 gate)
 - [ ] Cleanup branch (delete local and remote)
 - [ ] Close Issue

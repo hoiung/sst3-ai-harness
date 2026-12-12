@@ -70,16 +70,16 @@ See: `reference/research-reference-guide.md` for complete guide
 
 **Subagents are PLANNING ONLY** - they review, they do NOT write code. The one exception: the Ralph escalation fix agent.
 
-**Flow**: Implement → Haiku → Sonnet → Opus (at most 2 fix cycles, then ONE fix agent, then stop-and-report) → Verification Loop → **Merge to main** → User Review
+**Flow**: Implement → preflight script → Sonnet → Opus (at most 2 fix cycles, then ONE fix agent, then stop-and-report) → Verification Loop → **Merge to main** → User Review
 
-| Tier | Model | Purpose | Invocation |
+| Step | Model | Purpose | Invocation |
 |------|-------|---------|------------|
-| 1 | `haiku` (required) | Surface checks | `Agent(model=haiku, run_in_background=false, prompt="Review per SST3/ralph/haiku-review.md...")` |
-| 2 | `sonnet` (required) | Logic checks | `Agent(model=sonnet, run_in_background=false, prompt="Review per SST3/ralph/sonnet-review.md...")` |
-| 3 | `opus` (required) | Deep analysis | `Agent(model=opus, run_in_background=false, prompt="Review per SST3/ralph/opus-review.md...")` |
+| Preflight | script | Mechanical checks: reviewed tree and SHA, net-new doc-lint / doc-link findings, `#<issue>` on every commit, no temp file or debug statement | `bash scripts/ralph-preflight.sh <worktree> <sha> <issue>` — exit 0 before Sonnet is dispatched |
+| Sonnet | `sonnet` (required) | Surface and logic checks | `Agent(model=sonnet, run_in_background=false, prompt="Review per SST3/ralph/sonnet-review.md...")` |
+| Opus | `opus` (required) | Deep analysis | `Agent(model=opus, run_in_background=false, prompt="Review per SST3/ralph/opus-review.md...")` |
 
 **On FAIL any tier** (a tier FAILs only on a PRODUCTION FAULT: shipped code gives a wrong result for an input a real user or system can send): Main agent fixes → test suite → ONE Sonnet fix check on the fix diff → resume at the NEXT tier; at most 2 fix cycles. A third production fault escalates to ONE fix agent with write access on the strongest model available (Fable where offered) — the only subagent that writes code — then one Sonnet fix check; if that does not PASS, STOP and report the outstanding findings to the operator (terminal state — never a silent abandon). Test, doc and record GAPs are fixed in place with no re-review; RARE EDGE CASEs are recorded, not fixed (unless money loss, data loss or a security hole). Canonical: `standards/stage-4/ralph-review.md`.
-**On PASS all 3**: Verification Loop (Gate 1), then merge to main (protects work), then user review
+**On PASS of both tiers**: Verification Loop (Gate 1), then merge to main (protects work), then user review
 
 **Checklists**: `ralph/`
 
@@ -103,7 +103,7 @@ Execute phase 1, commit per file, push, post checkpoint
 Execute phase 2, commit per file, push, post checkpoint
 ...
 Run verification loop until clean (overengineering, reuse, duplication, fallbacks, wiring, regression, quality, pages pictured and read)
-Run Ralph Review (Haiku → Sonnet → Opus)
+Run Ralph Review (preflight script → Sonnet → Opus)
 Merge to main (BEFORE user review - protects work, check for conflicts first)
 Post user-review-checklist.md (from TEMPLATE, ALL sections mandatory)
 User reviews and approves

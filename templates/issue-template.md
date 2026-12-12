@@ -10,7 +10,7 @@
 ### Pre-Issue Research Gate (Stage 1 — MANDATORY)
 
 - [ ] Check `docs/research/` for existing research on this domain
-- [ ] Author + run the research swarm via the Workflow tool (DEFAULT; 5 files max per subtask) to explore the codebase — subagents do the wide reading; the main agent reads source directly to verify a finding before it goes in the research file. (Agent/Task = the documented fallback only for a trivial single-angle check.)
+- [ ] Author + run the research swarm per `../standards/stage-1/research-swarm-procedure.md`.
 - [ ] Map root cause (not symptom) — why does this need to exist?
 - [ ] Identify hidden dependencies: what other systems does this touch?
 - [ ] Validate config: are all required config values present and valid? (Fail Fast — missing config = error, not default)
@@ -19,8 +19,8 @@
 - [ ] Confirm: Issue body scope below reflects research findings, not assumptions
 
 > **Subtask dispatch discipline (#406 F5.1 + F5.3)** — when the authored Workflow has ≥10 subtasks (or ≥10 fallback Agent/Task subagents), follow STANDARDS.md "Subagent Orchestration Discipline":
-> - **Scope Snippet Rule** (F5.1): main agent writes a frozen scope snippet (≤2K tokens, scope+acceptance only) to `${SST3_TMP:-/tmp}/sst3-issue-<N>-scope.md` and passes the path to each subtask instead of the full issue body. ONE scout subtask reads the full issue.
-> - **RESULT Block Schema** (F5.2): every swarm subagent ends with the fenced `## RESULT` block (verdict / files_touched / findings / tee_log / scope_gaps). Main agent parses RESULT, ignores prose body.
+> - **Scope Snippet Rule** (F5.1): main agent writes a frozen scope snippet and passes its path to each subtask instead of the full issue body (STANDARDS.md "Scope Snippet Rule").
+> - **RESULT Block Schema** (F5.2): every swarm subagent ends with the fenced `## RESULT` block (STANDARDS.md "RESULT Block Schema").
 > - See `../standards/STANDARDS.md` "Subagent Orchestration Discipline" for the full schema and rules.
 
 ### Issue Body
@@ -36,10 +36,10 @@
 > - [ ] **LMCE**: Lean, Mean, Clean, Effective
 > - [ ] **JBGE**: Just Barely Good Enough (only what prevents problems)
 > - [ ] **Single Objective**: This Issue has ONE objective. If mixed (fix + refactor), split now.
-> - [ ] **Three-Tier test gate** (canonical: STANDARDS.md "Three-Tier Testing Framework"; WORKFLOW.md "Verification Loop"). BUILD = always all 3; USE = all 3 RUN (fire & pass) every change, each tier running the tests that cover what the change touches (the only non-run is a documented `structural-inapplicable: <reason>`). Confirm Stage 4 will satisfy each + record `tiers: U=.. W=.. E2E=.. | BUILD-evidence:<file:line per tier>`:
+> - [ ] **Three-Tier test gate** (canonical: STANDARDS.md "Three-Tier Testing Framework"; WORKFLOW.md "Verification Loop"). Confirm Stage 4 will satisfy each + record the STANDARDS.md tier-evidence line:
 >   - [ ] **Unit Tier** — every changed/added unit (callable / response field / config key) gets a checked-in test (cog/piston QC); RUNS every change.
->   - [ ] **Workflow Tier (AP #18 sample-invocation gate)** — a workflow/integration test + a real-CLI sample invocation (the real entry point on a small real input, per the repo's recipe in `reference/ap18-workflow-tier-reference.md`; or wrapper-script ≥3-repo-shape + raw-tool counter-query) EXIST; RUNS every change — the AP #18 real-CLI sample is the Workflow Tier when the Issue touches a multi-step pipeline / orchestration / CLI wiring / cross-module argument passing / persistent-state write / `sst3-*.sh` wrapper change. Unit + smoke alone INSUFFICIENT; mocks MUST assert explicit `call_args.kwargs[...]` — never `**kwargs`-swallowing. `structural-inapplicable: <reason>` only when there is genuinely no cross-unit surface.
->   - [ ] **E2E Tier** — an end-to-end/system test EXISTS; RUNS every change, sized to scope — full real-system (real DB + real downstream + live invocation) when the Issue affects how whole components connect end-to-end (multi-component / cross-repo contract / orchestration / persistent-state spanning the pipeline / a real downstream consumer's contract); else a small backtest or an actual execution change + cleanup. The three compose, none substitutes. `structural-inapplicable: <reason>` only when there is genuinely no end-to-end surface. A change a person sees rendered also includes a picture of every touched page at each declared viewport (the repo's `.design-fidelity.json` `viewports`; default desktop 1440 + phone 390; a fixed-size output at its true size), each read (STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3; enforced by `claude/hooks/sst3-page-review.sh`).
+>   - [ ] **Workflow Tier (AP #18 sample-invocation gate)** — a workflow/integration test + a real-CLI sample invocation (the repo's recipe in `reference/ap18-workflow-tier-reference.md`) EXIST; RUNS every change — the sample is the Workflow Tier when a scope trigger in `standards/stage-4/ap18-workflow-tier.md` applies. `structural-inapplicable: <reason>` only when there is genuinely no cross-unit surface.
+>   - [ ] **E2E Tier** — an end-to-end/system test EXISTS; RUNS every change, sized to scope (STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3). `structural-inapplicable: <reason>` only when there is genuinely no end-to-end surface. A change a person sees rendered also includes a picture of every touched page at each declared viewport, each read (STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3).
 
 ## Problem/Goal
 
@@ -53,13 +53,13 @@
 ## Acceptance Criteria
 
 ### [Phase 1: Description]
-> **PHASE CHECKPOINT**: After this phase, post a checkpoint comment to the issue and CONTINUE to the next phase. Do NOT pause for user. Stop only if remaining nears ~50% (write the handover and stop with `Needs you: /compact`, then continue after it; never below 50% remaining), a destructive action needs consent, you are genuinely stuck, or the task is complete.
+> **PHASE CHECKPOINT**: After this phase, post a checkpoint comment to the issue and CONTINUE to the next phase. Stop only per STANDARDS.md "Keep Going Until Done" (at ~50% remaining: write the handover, stop with `Needs you: /compact`, continue after it).
 
 - [ ] [Specific acceptance criterion]
 - [ ] [Specific acceptance criterion]
 
 ### [Phase 2: Description]
-> **PHASE CHECKPOINT**: After this phase, post a checkpoint comment to the issue and CONTINUE to the next phase. Do NOT pause for user. Stop only if remaining nears ~50% (write the handover and stop with `Needs you: /compact`, then continue after it; never below 50% remaining), a destructive action needs consent, you are genuinely stuck, or the task is complete.
+> **PHASE CHECKPOINT**: After this phase, post a checkpoint comment to the issue and CONTINUE to the next phase. Stop only per STANDARDS.md "Keep Going Until Done" (at ~50% remaining: write the handover, stop with `Needs you: /compact`, continue after it).
 
 - [ ] [Specific acceptance criterion]
 - [ ] [Specific acceptance criterion]
@@ -143,7 +143,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 
 ### Scope Verification
 - [ ] Independent Workflow-swarm verification: scope vs audit doc = 100% captured
-- [ ] **Chat Reconciliation (Verifier-Led, MAIN-AGENT-owned, non-delegable)** — the chat-history / opposite-scoping check is NOT a subagent self-cert: ran the 3-model neutral panel (Haiku+Sonnet+Opus, shown ONLY the operator's raw messages), flagged invented/dropped/inverted vs the draft, posted the `## Chat Reconciliation` section below, and PAUSED for operator sign-off before issue creation (Leader.md step 2a / AC 7.1; the AC 7.2 gate BLOCKS creation if the section is absent)
+- [ ] **Chat Reconciliation (Verifier-Led)** run per `../standards/stage-3/sanity-check-procedure.md` step 2a; its report is in the Chat Reconciliation section below, signed off by the operator before issue creation
 - [ ] Check for dead/obsolete/legacy code cleanup opportunities
 - [ ] All scope in issue BODY — never in comments
 
@@ -154,7 +154,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 ---
 
 ## Chat Reconciliation
-<!-- Populated at Stage 3 by the verifier-led 3-model panel (Leader.md step 2a, AC 7.1). The AC 7.2 binary gate BLOCKS `gh issue create` if this heading is absent — do NOT delete it. STANDARDS.md "Chat Reconciliation (Verifier-Led)". -->
+<!-- Populated at Stage 3 by the verifier-led 3-model panel (`stage-3/sanity-check-procedure.md` step 2a, AC 7.1). The AC 7.2 binary gate BLOCKS `gh issue create` if this heading is absent — do NOT delete it. STANDARDS.md "Chat Reconciliation (Verifier-Led)". -->
 > _Per-model reads (Haiku, Sonnet and Opus — each shown ONLY the operator's raw messages, never the scope) + the main-agent divergence check (`invented` / `dropped` / `inverted`) vs the drafted scope go here. The operator signs off on this report before issue creation._
 
 ---
@@ -164,8 +164,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 ### Execution Guardrails (MANDATORY)
 
 #### Before Starting Work
-- [ ] Read CLAUDE.md in full
-- [ ] Read STANDARDS.md in full
+- [ ] Read CLAUDE.md and load the canon per SST3-solo.md "Mandatory Reading"
 - [ ] Read this Issue line-by-line (not skim)
 - [ ] List 3-5 key scope items as evidence of reading
 
@@ -177,23 +176,13 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 - [ ] **Document findings**: Note which existing modules/patterns to leverage
 
 #### Branch Creation
-- [ ] Create solo branch: `git checkout -b solo/issue-{number}-{description}`
-- [ ] **HARD STOP**: NEVER switch branches mid-implementation. NEVER run `git checkout main` or `git switch`.
+- [ ] Create solo branch: `git checkout -b solo/issue-{number}-{description}`; never switch branches after it (CLAUDE.md "Branch Safety (CRITICAL — DO NOT VIOLATE)")
 
 #### During Work (At Each Phase Checkpoint)
-- [ ] **Post checkpoint to Issue comment** with:
-  - Phase completed
-  - Files modified
-  - Key changes made
-  - Any blockers or scope changes
-- [ ] **Check context memory**: on long/multi-phase work, when remaining nears ~50% (~500K of 1M) the agent writes the handover and stops with `Needs you: /compact`, then continues after it; never operate below 50% remaining.
-- [ ] **Commit after EACH file change**: `git add {file} && git commit -m "type: description (#issue)" && git push`
-- [ ] **NEVER use `git add -A` or `git add .`** — stage files individually by name only
+- [ ] **Post checkpoint to Issue comment** (format: WORKFLOW.md "Checkpoint Format"), with any blockers or scope changes
+- [ ] Commit per WORKFLOW.md "Branch & Commit Discipline"
 
 #### Context Management (For Long Issues)
-- [ ] **After each phase**: Check context — on long work, when remaining nears ~50% (~500K of 1M) write the handover and stop with `Needs you: /compact`, then continue after it; never below 50% remaining
-- [ ] **At ~50% remaining (long work)**: run `/handover`, post the checkpoint and stop with `Needs you: /compact`; after the compact, continue without asking
-- [ ] **Below 50% remaining**: never operate here — the ~50%-remaining trigger should have fired first
 - [ ] **Before any risky operation**: Ensure checkpoint posted (compaction could happen anytime)
 
 **Checkpoint Content**:
@@ -220,10 +209,10 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 
 ### Ralph Review Loop (MANDATORY - preflight script, then Sonnet and Opus)
 
-> **REQUIRED**: Implement → `scripts/ralph-preflight.sh` (exit 0) → Sonnet → Opus, each tier reviewing the whole diff once. **Subagents are PLANNING ONLY** (review, do NOT write code; the one exception is the escalation fix agent). A tier FAILs only on a PRODUCTION FAULT (shipped code gives a wrong result for an input a real user or system can send): fix → test suite → ONE Sonnet fix check on the fix diff → next tier; at most 2 fix cycles, then ONE fix agent (the strongest model available, Fable where offered), then STOP-and-report (terminal state). GAPs (tests, docs, records, hygiene) are fixed in place; RARE EDGE CASEs are recorded, not fixed. Canonical: `standards/stage-4/ralph-review.md`.
+> **REQUIRED**: Implement → `scripts/ralph-preflight.sh` (exit 0) → Sonnet → Opus; fix cycles, the escalation fix agent and stop-and-report per `standards/stage-4/ralph-review.md`. Signal the counter at both boundaries (`--restart` at each fix cycle / `--escalate` when the fix agent is dispatched).
 
 #### Preflight script (mechanical checks)
-- [ ] `bash scripts/ralph-preflight.sh <worktree> <sha> <issue>` exits 0, output pasted: reviewed tree and SHA, clean tree, no net-new doc-lint or doc-link finding, every commit names the issue, no temp file or debug statement added
+- [ ] `bash scripts/ralph-preflight.sh <worktree> <sha> <issue>` exits 0, output pasted (checks: `standards/stage-4/ralph-review.md` "Preflight")
 
 #### Sonnet Subagent (Surface and Logic Checks)
 **Model**: `sonnet` (MANDATORY)
@@ -249,10 +238,8 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 **Checklists**: `ralph/`
 
 ### Branch & Commit Discipline
-> Commit after EACH file change. NO batching. NEVER `git add -A`.
 
-- [ ] **After EACH file change**: commit + push immediately
-- [ ] Commit format: `type: description (#issue)` (e.g., `refactor: update template (#390)`)
+- [ ] Commit and push per WORKFLOW.md "Branch & Commit Discipline"
 
 ### Merge to Main (BEFORE User Review - Protects Work)
 - [ ] Run Ralph Review (preflight script → Sonnet → Opus)

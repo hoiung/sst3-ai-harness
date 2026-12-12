@@ -6,10 +6,10 @@
 
 **Default: PLANNING MODE** — execute only when user says "work on #X" / "implement this". No file changes, no commits in planning mode. When unclear, ask.
 
-**MANDATORY READING**:
-1. `standards/STANDARDS.md` (ALWAYS)
-2. `standards/ANTI-PATTERNS.md` (ALWAYS — the documented failure modes you must not repeat)
-3. `{repository-name}/CLAUDE.md` (ALWAYS - replace with repo root)
+**Required reading**:
+1. `standards/STANDARDS.md` (every session)
+2. `standards/ANTI-PATTERNS.md` (every session — the documented failure modes you must not repeat)
+3. `{repository-name}/CLAUDE.md` (every session - replace with repo root)
 
 **Critical behavioural rules** (full detail in STANDARDS.md + ANTI-PATTERNS.md):
 - **GREP BEFORE WRITING/CODING**: before creating ANY new file, rule, memory, helper, hook, harness, function, class, component, workflow, process, design, or piece of logic — grep relevant directories with multiple synonyms. Update existing in place if found. New files only after grep confirms nothing exists. (AP #10)
@@ -41,7 +41,7 @@ Pre-start read (CLAUDE.md + STANDARDS.md + Issue) → phase checkpoints (on long
 
 ### Branch Safety (CRITICAL — DO NOT VIOLATE)
 
-- **NEVER switch branches** (`git checkout main`, `git checkout -b`, `git switch`).
+- **NEVER switch branches** (`git checkout main`, `git checkout -b`, `git switch`), since a switch moves the HEAD your work sits on.
 - **Always commit and push to the CURRENT active branch** — it will get merged later.
 - If you need something on main, **ask the user** — do NOT switch yourself.
 - The only exception is creating a NEW solo branch at the START of work.
@@ -66,7 +66,7 @@ See: `reference/research-reference-guide.md` for complete guide
 
 **Voice Content Protection** (optional, opt in per project): when editing voice-sensitive prose (CV, LinkedIn, cover letters, blogs, marketing copy), wrap new prose in voice-guard markers your team uses so pre-commit and CI can scan only tagged regions. Canonical rules in `standards/STANDARDS.md` "Voice Content Protection" + AP #15. The reference implementation (a `voice_rules.py` banned-word list + a marker-driven scanner) is operator-specific and not shipped in this public mirror — adapt the pattern to your own voice and wire it into your pre-commit/CI.
 
-## Ralph Review Loop (MANDATORY)
+## Ralph Review Loop (required)
 
 **Subagents are PLANNING ONLY** - they review, they do NOT write code. The one exception: the Ralph escalation fix agent.
 
@@ -74,9 +74,9 @@ See: `reference/research-reference-guide.md` for complete guide
 
 | Tier | Model | Purpose | Invocation |
 |------|-------|---------|------------|
-| 1 | `haiku` (MANDATORY) | Surface checks | `Agent(model=haiku, run_in_background=false, prompt="Review per SST3/ralph/haiku-review.md...")` |
-| 2 | `sonnet` (MANDATORY) | Logic checks | `Agent(model=sonnet, run_in_background=false, prompt="Review per SST3/ralph/sonnet-review.md...")` |
-| 3 | `opus` (MANDATORY) | Deep analysis | `Agent(model=opus, run_in_background=false, prompt="Review per SST3/ralph/opus-review.md...")` |
+| 1 | `haiku` (required) | Surface checks | `Agent(model=haiku, run_in_background=false, prompt="Review per SST3/ralph/haiku-review.md...")` |
+| 2 | `sonnet` (required) | Logic checks | `Agent(model=sonnet, run_in_background=false, prompt="Review per SST3/ralph/sonnet-review.md...")` |
+| 3 | `opus` (required) | Deep analysis | `Agent(model=opus, run_in_background=false, prompt="Review per SST3/ralph/opus-review.md...")` |
 
 **On FAIL any tier** (a tier FAILs only on a PRODUCTION FAULT: shipped code gives a wrong result for an input a real user or system can send): Main agent fixes → test suite → ONE Sonnet fix check on the fix diff → resume at the NEXT tier; at most 2 fix cycles. A third production fault escalates to ONE fix agent with write access on the strongest model available (Fable where offered) — the only subagent that writes code — then one Sonnet fix check; if that does not PASS, STOP and report the outstanding findings to the operator (terminal state — never a silent abandon). Test, doc and record GAPs are fixed in place with no re-review; RARE EDGE CASEs are recorded, not fixed (unless money loss, data loss or a security hole). Canonical: `standards/stage-4/ralph-review.md`.
 **On PASS all 3**: Verification Loop (Gate 1), then merge to main (protects work), then user review

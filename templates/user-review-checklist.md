@@ -286,7 +286,7 @@ grep -rEn "^\s+\w+:" config/*.yaml
 - [ ] Fix ALL problems found — no deferrals, no excuses unless confirmed false positive
 
 ### Ralph Review Evidence
-- [ ] Ralph Review completed: HAIKU_PASS received (evidence: ___)
+- [ ] Ralph preflight passed: `scripts/ralph-preflight.sh` exit 0 (evidence: ___)
 - [ ] Ralph Review completed: SONNET_PASS received (evidence: ___)
 - [ ] Ralph Review completed: OPUS_PASS received (evidence: ___)
 

@@ -99,7 +99,7 @@ End final message with these sections:
 
 ## Merge & User Review (MANDATORY)
 
-- [ ] Run Ralph Review (Haiku → Sonnet → Opus)
+- [ ] Run Ralph Review (preflight script → Sonnet → Opus)
 - [ ] Merge branch to main (BEFORE user review - protects work)
 - [ ] POST user-review-checklist.md to user in chat
 - [ ] Work through checklist WITH user

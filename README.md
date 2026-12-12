@@ -243,7 +243,6 @@ SST3 does not rely on agents remembering to follow standards. Compliance is enfo
 | `check-devprojects-clean` | No rogue files in workspace |
 | `no-temp-folder` | No temp/ directories committed |
 | `check-crossrepo-paths` | Cross-repo path format compliance |
-| `check-issue-assignment-change` | Solo assignment rollout safety |
 | `check-hardcoded-params` | No magic numbers in Python/JS/CSS |
 | Standard hooks | End-of-file, trailing whitespace, merge conflicts, JSON/YAML validation |
 

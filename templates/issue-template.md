@@ -155,7 +155,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 
 ## Chat Reconciliation
 <!-- Populated at Stage 3 by the verifier-led 3-model panel (Leader.md step 2a, AC 7.1). The AC 7.2 binary gate BLOCKS `gh issue create` if this heading is absent — do NOT delete it. STANDARDS.md "Chat Reconciliation (Verifier-Led)". -->
-> _Per-model reads (Haiku / Sonnet / Opus — each shown ONLY the operator's raw messages, never the scope) + the main-agent divergence check (`invented` / `dropped` / `inverted`) vs the drafted scope go here. The operator signs off on this report before issue creation._
+> _Per-model reads (Haiku, Sonnet and Opus — each shown ONLY the operator's raw messages, never the scope) + the main-agent divergence check (`invented` / `dropped` / `inverted`) vs the drafted scope go here. The operator signs off on this report before issue creation._
 
 ---
 
@@ -218,21 +218,14 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 
 - [ ] Verification Loop run, all checks pass per WORKFLOW.md canonical list
 
-### Ralph Review Loop (MANDATORY - Automated 3-Tier Review)
+### Ralph Review Loop (MANDATORY - preflight script, then Sonnet and Opus)
 
-> **REQUIRED**: Implement → Haiku → Sonnet → Opus, each reviewing the whole diff once. **Subagents are PLANNING ONLY** (review, do NOT write code; the one exception is the escalation fix agent). A tier FAILs only on a PRODUCTION FAULT (shipped code gives a wrong result for an input a real user or system can send): fix → test suite → ONE Sonnet fix check on the fix diff → next tier; at most 2 fix cycles, then ONE fix agent (the strongest model available, Fable where offered), then STOP-and-report (terminal state). GAPs (tests, docs, records, hygiene) are fixed in place; RARE EDGE CASEs are recorded, not fixed. Canonical: `standards/stage-4/ralph-review.md`.
+> **REQUIRED**: Implement → `scripts/ralph-preflight.sh` (exit 0) → Sonnet → Opus, each tier reviewing the whole diff once. **Subagents are PLANNING ONLY** (review, do NOT write code; the one exception is the escalation fix agent). A tier FAILs only on a PRODUCTION FAULT (shipped code gives a wrong result for an input a real user or system can send): fix → test suite → ONE Sonnet fix check on the fix diff → next tier; at most 2 fix cycles, then ONE fix agent (the strongest model available, Fable where offered), then STOP-and-report (terminal state). GAPs (tests, docs, records, hygiene) are fixed in place; RARE EDGE CASEs are recorded, not fixed. Canonical: `standards/stage-4/ralph-review.md`.
 
-#### Tier 1: Haiku Subagent (Surface Checks)
-**Model**: `haiku` (MANDATORY)
-**Mode**: PLANNING ONLY - review, do NOT write code
-- [ ] Subagent spawned in PLANNING MODE (no code written)
-- [ ] HAIKU_PASS received
-- [ ] All checkboxes have evidence
-- [ ] Files in correct locations
-- [ ] No debug code
-- [ ] Commits reference issue number
+#### Preflight script (mechanical checks)
+- [ ] `bash scripts/ralph-preflight.sh <worktree> <sha> <issue>` exits 0, output pasted: reviewed tree and SHA, clean tree, no net-new doc-lint or doc-link finding, every commit names the issue, no temp file or debug statement added
 
-#### Tier 2: Sonnet Subagent (Logic Checks)
+#### Sonnet Subagent (Surface and Logic Checks)
 **Model**: `sonnet` (MANDATORY)
 **Mode**: PLANNING ONLY - review, do NOT write code
 - [ ] Subagent spawned in PLANNING MODE (no code written)
@@ -243,7 +236,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 - [ ] No duplicate modules
 - [ ] No dead/obsolete/orphaned code
 
-#### Tier 3: Opus Subagent (Deep Analysis)
+#### Opus Subagent (Deep Analysis)
 **Model**: `opus` (MANDATORY)
 **Mode**: PLANNING ONLY - review, do NOT write code
 - [ ] Subagent spawned in PLANNING MODE (no code written)
@@ -262,7 +255,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 - [ ] Commit format: `type: description (#issue)` (e.g., `refactor: update template (#390)`)
 
 ### Merge to Main (BEFORE User Review - Protects Work)
-- [ ] Run Ralph Review (Haiku → Sonnet → Opus)
+- [ ] Run Ralph Review (preflight script → Sonnet → Opus)
 - [ ] Pull main, check for conflicts (Solo Branch Merge Safety: diff for concurrent edits, preserve BOTH)
 - [ ] Merge solo branch: `git merge solo/issue-{number}-{description}`
 - [ ] Push main: `git push`

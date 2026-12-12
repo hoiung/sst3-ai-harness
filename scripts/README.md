@@ -696,24 +696,6 @@ python $SST3/verify-issue-rollout.py --backup backup.json --issues 305,306,307
 
 ---
 
-### check-issue-assignment-change.py
-
-**Purpose**: Pre-commit hook that detects Issue Assignment template changes (Solo and/or Stage).
-
-**Usage**: Runs automatically via pre-commit. Manual test:
-```bash
-python $SST3/check-issue-assignment-change.py
-```
-
-**Behavior**:
-- Detects changes to `## Solo Assignment` or `## Stage Assignment` sections in issue-template.md
-- Outputs warning with next steps (points to issue-assignment-rollout.md)
-- **Never blocks** (exit 0) - warning only
-
-**Related Template**: `SST3/templates/issue-assignment-rollout.md` (rollout checklist)
-
----
-
 ### test_rollout_core.py
 
 > **Operator-only** — not shipped in this public mirror; lives in the canonical dotfiles clone. Listed for reference.

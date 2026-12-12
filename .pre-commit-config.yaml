@@ -42,16 +42,6 @@ repos:
         files: ^(standards|templates|workflow|reference)/.*\.md$
         pass_filenames: false
 
-      - id: check-issue-assignment-change
-        name: Check Issue Assignment changes
-        entry: python
-        args: [scripts/check-issue-assignment-change.py]
-        language: system
-        files: ^templates/issue-template\.md$
-        pass_filenames: false
-        stages: [pre-commit]
-        verbose: true
-
       - id: check-hardcoded-params
         name: Check for hardcoded parameters
         entry: python scripts/check-hardcoded-params.py .

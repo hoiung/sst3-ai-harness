@@ -123,7 +123,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 
 - Related Issues: #X, #Y
 - Documentation: [link]
-- Graph queries used (when structural-code topic, per AP #19 RESULT discipline): list every `callers_of` / `impact` / `search` call — target, result count, `last_updated`, `embeddings_count`, and one spot-check source file:line per query. Makes Stage 3 + Stage 5 re-verification trivial.
+- Graph queries used (when structural-code topic, per AP #19 RESULT discipline): list every `callers_of` / `impact` / `search` call — target, result count, and one spot-check source file:line per query. Makes Stage 3 + Stage 5 re-verification trivial.
 
 ---
 

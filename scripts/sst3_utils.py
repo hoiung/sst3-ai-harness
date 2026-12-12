@@ -54,7 +54,6 @@ def log_event(script: str, event: str, level: str = "info", **fields: Any) -> No
 #   - check-propagation.py
 #   - check-devprojects-clean.py
 #   - backup-issue-bodies.py
-#   - check-issue-assignment-change.py
 # Note: propagate-template.py uses dynamic auto-discovery (iterdir on
 # DevProjects/) — KNOWN_REPOS is the static fallback for scripts that need
 # the canonical list without scanning the filesystem.

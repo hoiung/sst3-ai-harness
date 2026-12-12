@@ -108,7 +108,7 @@ If you're using SST3 to govern your own AI engineering workflow:
 3. `claude/commands/Leader.md` + `claude/commands/SST3-solo.md` — the entry-
    point skills used by Claude Code
 4. `templates/` — issue / handover / user-review-checklist templates
-5. `ralph/` — three-tier code-review checklists (Haiku / Sonnet / Opus)
+5. `ralph/` — code-review checklists (Sonnet / Opus; plus the plugin's surface checklist)
 6. `reference/` — guides, tool-selection decision tree, lane-selection
    heuristic
 

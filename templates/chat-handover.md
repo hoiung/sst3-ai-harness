@@ -3,7 +3,7 @@
 
 # Session Handover Template
 
-Use when remaining nears ~50% of the model window (~500K of 1M, ~100K of 200K) — on long / multi-phase work the agent runs this `/handover` and stops with `Needs you: /compact`, then continues after the compact; never operate below 50% remaining. Phase checkpoints post to the Issue and keep working — see STANDARDS.md "Keep Going Until Done".
+Use at ~50% remaining on long / multi-phase work: write it, then stop with `Needs you: /compact` and continue after the compact (STANDARDS.md "Keep Going Until Done" item 1).
 
 ## Critical: Two-Step Process
 
@@ -70,8 +70,6 @@ Before generating any handover message, post a checkpoint to the current Issue a
 **Context for Next Session**:
 [Any important context that isn't obvious from the above]
 ```
-
-The `ralph_restarts` line above is MANDATORY, not illustrative. Read it from the counter (`bash ~/.claude/hooks/sst3-ralph-restart-counter.sh --get`) rather than estimating, and if the counter reports `RALPH-COUNTER INERT` write that word — never a bare `0`. A mid-issue compact otherwise loses the restart count entirely, and the resuming session reads the missing number as "the bound has not been approached" on an issue that may already be at its second fix cycle, or past the escalation with none left. (dotfiles#556 AC 2.12; escalation disclosure #577.)
 
 ### Step 2: Generate Handover (AFTER Step 1)
 
@@ -171,7 +169,7 @@ That's it! The checkpoint in Issue #X has all details.
 ## When to Create Handover
 
 ### Automatic Triggers
-- Remaining nears ~50% of the window (~500K of 1M, ~100K of 200K) — on long / multi-phase work the agent writes the handover and stops with `Needs you: /compact`, then continues here after it; never operate below 50% remaining
+- ~50% remaining on long / multi-phase work (see the top of this file)
 - System warning about approaching token limit
 
 ### Manual Triggers

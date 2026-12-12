@@ -11,11 +11,6 @@
 2. `standards/ANTI-PATTERNS.md` (ALWAYS — the documented failure modes you must not repeat)
 3. `{repository-name}/CLAUDE.md` (ALWAYS - replace with repo root)
 
-**Reading Confirmation Checklist** (MUST display and complete):
-- [ ] Read STANDARDS.md
-- [ ] Read ANTI-PATTERNS.md
-- [ ] Read {repository-name}/CLAUDE.md
-
 **Critical behavioural rules** (full detail in STANDARDS.md + ANTI-PATTERNS.md):
 - **GREP BEFORE WRITING/CODING**: before creating ANY new file, rule, memory, helper, hook, harness, function, class, component, workflow, process, design, or piece of logic — grep relevant directories with multiple synonyms. Update existing in place if found. New files only after grep confirms nothing exists. (AP #10)
 - **MULTI-LAYER SUBAGENT DISCIPLINE** (AP #14): never stingy. Subagent count is DYNAMIC, scaled to cover every directory / file / claim category line-by-line — no stone left unturned. NOT 2-3 as a default. If the work has 12 claim categories, dispatch ≥12 subagents. Use LAYERS cross-checking each other from DIFFERENT angles (layer 2 ≠ layer 1 prompt). Main agent VERIFIES every subagent finding against source — never assume the subagent got it right. Every claim must be factually provable AND the proof method must be documented inline so future audits don't false-positive on it.
@@ -54,7 +49,7 @@ Pre-start read (CLAUDE.md + STANDARDS.md + Issue) → phase checkpoints (on long
 ### Command Interface
 
 - `/start` — list repos, prompt selection, load CLAUDE.md, WAIT for task.
-- `/SST3-solo` — load STANDARDS.md + repo CLAUDE.md, display summary, prompt for task, execute with guardrails.
+- `/SST3-solo` — load STANDARDS.md + repo CLAUDE.md, prompt for task, execute with guardrails.
 
 Handover template: `templates/chat-handover.md` (post checkpoint to Issue FIRST).
 

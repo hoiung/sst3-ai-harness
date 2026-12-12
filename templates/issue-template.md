@@ -10,7 +10,7 @@
 ### Pre-Issue Research Gate (Stage 1 — MANDATORY)
 
 - [ ] Check `docs/research/` for existing research on this domain
-- [ ] Author + run the research swarm via the Workflow tool (DEFAULT; 5 files max per subtask) to explore the codebase — main context MUST NOT read source files directly. (Agent/Task = the documented fallback only for a trivial single-angle check.)
+- [ ] Author + run the research swarm via the Workflow tool (DEFAULT; 5 files max per subtask) to explore the codebase — subagents do the wide reading; the main agent reads source directly to verify a finding before it goes in the research file. (Agent/Task = the documented fallback only for a trivial single-angle check.)
 - [ ] Map root cause (not symptom) — why does this need to exist?
 - [ ] Identify hidden dependencies: what other systems does this touch?
 - [ ] Validate config: are all required config values present and valid? (Fail Fast — missing config = error, not default)

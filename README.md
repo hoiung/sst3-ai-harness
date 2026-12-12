@@ -11,7 +11,7 @@ A production-grade methodology framework for orchestrating multi-agent LLM workf
 SST3 is a **production agent harness** and **AI delivery methodology framework**: a complete system for managing dynamically scaled concurrent LLM agents (Claude Opus/Sonnet/Haiku) as a coordinated engineering team. In industry terms, Agent = Model + Harness. SST3 is the harness: the orchestration, governance, and enforcement layer that turns raw LLM capability into reliable production output. It provides:
 
 - **5-Stage Delivery Lifecycle**: Research → Issue Creation → Triple-Check → Implementation → Post-Implementation Review
-- **3-Tier Automated Review (Ralph)**: Haiku surface checks → Sonnet logic review → Opus architectural audit, with machine-readable pass/fail tokens
+- **Automated Review (Ralph)**: a preflight script for the mechanical checks → Sonnet logic review → Opus architectural audit, with machine-readable pass/fail tokens
 - **16 Pre-Commit Enforcement Hooks**: Token budget monitoring, mirror drift detection, hardcoded parameter detection, public-repo secret scan, plus standard hygiene checks (trailing whitespace, large-file guard, JSON/YAML/TOML validity)
 - **Structured Context Management**: Handover protocols, crash recovery checkpoints, context budget tracking across 1M-token sessions
 - **Self-Healing Operations**: 8 documented failure scenarios with recovery procedures, derived from real production incidents
@@ -64,14 +64,14 @@ The main orchestrator agent is the single writer. It holds full context, makes t
 
 - The orchestrator keeps a coherent mental model across the whole issue without context pollution from parallel edits.
 - Subagents get narrow, focused prompts on specific questions (review a directory, verify a claim, audit against a standard) and cheaper models (Haiku, Sonnet) can be used without risking production code quality.
-- Subagents cross-check each other from different angles. Layer 2 is NOT allowed to use the same prompt as Layer 1.
+- A second pass checks the first from a different angle, never by re-running the first pass's prompt.
 - The main orchestrator agent verifies every subagent finding against the source before acting on it. Trust but verify, always.
 
 This is explicitly the opposite of "let N agents write code in parallel and merge the winner". That path produces inconsistent styles, duplicate implementations, and silent conflicts. SST3 treats subagents like a research team, not a coding team.
 
-### Subagent count is dynamic, not stingy (AP #14)
+### Subagents for big, independent work (AP #14)
 
-If the task has 12 claim categories, dispatch 12 subagents (or more). If it's an audit across 8 directories, one subagent per directory. Default stinginess of "2-3 subagents" misses 40-60% of issues. The 1M-token context window exists precisely to let the orchestrator absorb high-volume subagent output. Use it.
+Use subagents for big, independent pieces of work and brief each one precisely; work the orchestrator can finish in a handful of tool calls it does itself. A second pass from a different angle than the first stays. The orchestrator checks every finding against source before acting, and records how each claim was proved.
 
 ### Planning mode by default
 
@@ -97,9 +97,9 @@ Stage 4 (Implementation) doesn't hand off to Ralph Review until the main orchest
 
 Only then does Ralph run. Reviewer time is precious. Don't waste it on things the writer should have checked themselves.
 
-### Ralph Review: three models, increasing depth
+### Ralph Review: a preflight script, then two models at increasing depth
 
-Named after Ralph Wiggum (if Ralph can spot it, it's really wrong). Haiku handles surface checks (missing files, debug prints, naming). Sonnet traces logic (null propagation, scope drift, silent fallbacks). Opus audits architecture (wiring across modules, contract mismatches, overengineering). Each tier emits a machine-readable PASS token, and fails only on a production fault: shipped code gives a wrong result for an input a real user or system can send. The fix gets one Sonnet fix check and the sequence resumes at the next tier — at most 2 fix cycles, then ONE fix agent on the strongest model available; if its fix does not pass, the loop STOPS and reports the outstanding findings (terminal state, never a silent abandon). Test, doc and record gaps are fixed in place with no re-review. No shortcuts. No "looks good to me" without evidence.
+Named after Ralph Wiggum (if Ralph can spot it, it's really wrong). A preflight script runs the mechanical checks (the reviewed tree and commit, doc lint and links on changed docs, the Issue number on every commit, no temp files or debug prints). Sonnet traces logic (null propagation, scope drift, silent fallbacks). Opus audits architecture (wiring across modules, contract mismatches, overengineering). Each tier emits a machine-readable PASS token, and fails only on a production fault: shipped code gives a wrong result for an input a real user or system can send. The fix gets one Sonnet fix check and the sequence resumes at the next tier — at most 2 fix cycles, then ONE fix agent on the strongest model available; if its fix does not pass, the loop STOPS and reports the outstanding findings (terminal state, never a silent abandon). Test, doc and record gaps are fixed in place with no re-review. No shortcuts. No "looks good to me" without evidence.
 
 ### Branch safety, commit-per-file, direct merge after Ralph
 
@@ -151,7 +151,7 @@ Automate the repeatable. Spend your edge where humans still win: creativity, int
 | Issues tracked | 1,860+ at 99.4% close rate |
 | Automated tests | 11,100+ including E2E against live broker APIs |
 | Concurrent agents | Dynamically scaled parallel agent swarms (research, review, implementation) |
-| Quality gate pass rate | 3-tier Ralph Review on every merge |
+| Quality gate pass rate | Ralph Review (preflight, Sonnet, Opus) on every merge |
 | Pre-commit hooks | 16 enforcement hooks (mirror drift, secret scan, hardcoded params, etc.) |
 | Methodology generations | 3 (SST1 → SST2 → SST3), each driven by real failures |
 | Framework components | 270 tracked files: standards (incl. 12 stage-4 extracts), templates, scripts, tests, hooks, MCP server |
@@ -166,7 +166,7 @@ SST3-AI-Harness/
 │   └── stage-4/           # 12 stage-4 procedure extracts (verification-loop, ralph-review, ...)
 ├── templates/             # Issue, review, handover templates
 ├── reference/             # Tool selection, lane selection, building-skills, failed-experiments
-├── ralph/                 # 3-tier automated review system (Haiku/Sonnet/Opus)
+├── ralph/                 # Ralph review checklists (Sonnet/Opus) + the plugin's surface checklist
 ├── scripts/               # 80 enforcement + automation scripts (40 are wrapper-lane sst3-*.sh)
 ├── tests/                 # 14 test files + regression suite runner
 ├── mcp-servers/           # Custom MCP server (github-checkbox)
@@ -195,7 +195,7 @@ The main orchestrator agent orchestrates the workflow. Subagents handle research
 Stage 4 is the implementation stage — it carries the heaviest procedural payload (Verification Loop, Ralph Review, Gate-2 merge, Gate-3 user review, the Three-Tier test gate, contract verification, observability invariants, cross-repo cohabitation protocol, file housekeeping). Rather than inlining all of that procedural content into `standards/STANDARDS.md` (which would push it past its token budget), Stage-4 procedures live as 12 standalone extracts under `standards/stage-4/`:
 
 - **`verification-loop.md`** — the post-implementation iterative gate that runs until every check passes
-- **`ralph-review.md`** — the three-tier code-delivery verification (Haiku surface, Sonnet logic, Opus architectural)
+- **`ralph-review.md`** — the code-delivery verification (preflight script, Sonnet logic, Opus architectural)
 - **`gate-2-merge.md`** — the recursion-safe remote fast-forward merge procedure
 - **`gate-3-user-review.md`** — the operator-facing review checklist gate
 - **`three-tier-testing.md`** — the Unit / Workflow / E2E tier USE rules
@@ -211,15 +211,15 @@ The Stage-4 entry-point skill (`claude/commands/Leader.md` Stage 4 section) load
 
 ## Ralph Review: AI Governance
 
-Ralph is a 3-tier automated quality review system. Every merge requires all three tiers to pass.
+Ralph is an automated quality review: a preflight script, then two model tiers. Every merge requires the preflight and both tiers to pass.
 
 | Tier | Model | Focus | What It Catches |
 |------|-------|-------|-----------------|
-| **1. Haiku** | Claude Haiku | Surface checks | Missing files, unchecked boxes, debug code, naming violations |
-| **2. Sonnet** | Claude Sonnet | Logic checks | Silent fallbacks, scope drift, duplicate modules, dead code |
-| **3. Opus** | Claude Opus | Architecture | Overengineering, standard violations, contract mismatches, design flaws |
+| **Preflight** | script (`ralph-preflight.sh`) | Mechanical checks | Wrong tree or commit, net-new doc-lint / doc-link findings, a commit without the Issue number, temp files, debug code |
+| **1. Sonnet** | Claude Sonnet | Logic checks | Silent fallbacks, scope drift, duplicate modules, dead code |
+| **2. Opus** | Claude Opus | Architecture | Overengineering, standard violations, contract mismatches, design flaws |
 
-Each tier outputs a machine-readable token (`HAIKU_PASS`, `SONNET_PASS`, `OPUS_PASS`). A tier fails only on a production fault. The main orchestrator agent fixes it, one Sonnet fix check reviews the fix, and the sequence resumes at the next tier — at most 2 fix cycles, then ONE fix agent, then a terminal stop-and-report. This creates a **responsible AI** feedback loop. Quality is enforced automatically, not by honour system.
+Each tier outputs a machine-readable token (`SONNET_PASS`, `OPUS_PASS`); the preflight must exit 0 before Sonnet is dispatched. A tier fails only on a production fault. The main orchestrator agent fixes it, one Sonnet fix check reviews the fix, and the sequence resumes at the next tier — at most 2 fix cycles, then ONE fix agent, then a terminal stop-and-report. This creates a **responsible AI** feedback loop. Quality is enforced automatically, not by honour system.
 
 ### What Ralph Catches (The 5 Common Culprits)
 
@@ -334,7 +334,7 @@ pre-commit install
 ### Add AI Governance
 
 1. Configure the [MCP server](mcp-servers/github-checkbox/) for evidence-enforced operations
-2. Use the 3-tier Ralph Review (Haiku → Sonnet → Opus) on every merge
+2. Use the Ralph Review (preflight → Sonnet → Opus) on every merge
 3. Follow the [`reference/self-healing-guide.md`](reference/self-healing-guide.md) for incident recovery
 
 ### Your First Issue: End-to-End Walkthrough
@@ -347,7 +347,7 @@ The `/Leader` command creates the GitHub Issue for you in Stage 3. Do NOT create
 2. **Invoke `/Leader 2`** (Issue Draft). Main orchestrator drafts the Issue body against [`templates/issue-template.md`](templates/issue-template.md); subagents verify coverage.
 3. **Invoke `/Leader 3`** (Sanity Check + Issue Creation). Subagents triple-check the draft against the research, then `gh` creates the Issue. You will receive the Issue number (e.g. `#42`).
 4. **Enter an isolated worktree on the solo branch NOW that you know the Issue number.** In Claude Code use the `EnterWorktree` tool named `solo/issue-42-readme-typo` (or, manually, `git worktree add .claude/worktrees/solo-issue-42 -b solo/issue-42-readme-typo`). Work inside the isolated worktree — do **not** `git checkout -b` in the shared clone: a second concurrent agent's checkout would move the first agent's HEAD and muddle its work. This worktree-isolation model is the canonical branch-safety rule (see `workflow/WORKFLOW.md` / your `CLAUDE.md`).
-5. **Invoke `/Leader 4`** (Implement). Main orchestrator applies the fix, commits per file, pushes, runs the Verification Loop (Gate 1), then runs the 3-tier Ralph Review (Haiku, Sonnet, Opus), then merges to main (Gate 2) after Ralph passes, and posts the user-review-checklist (Gate 3).
+5. **Invoke `/Leader 4`** (Implement). Main orchestrator applies the fix, commits per file, pushes, runs the Verification Loop (Gate 1), then runs the Ralph Review (preflight script, Sonnet, Opus), then merges to main (Gate 2) after Ralph passes, and posts the user-review-checklist (Gate 3).
 6. **Invoke `/Leader 5`** (Post-Implementation Review). Subagent swarm audits the implementation end-to-end. Fix any findings, close the Issue.
 
 Commands live at [`claude/commands/Leader.md`](claude/commands/Leader.md) and [`claude/commands/SST3-solo.md`](claude/commands/SST3-solo.md). Either user-scope them by copying to `~/.claude/commands/` or keep them repo-scoped under `.claude/commands/` in your own project.
@@ -408,7 +408,7 @@ Want a domain-specific skill (marketing, HR, finance, R&D, etc.) that plugs into
 | `standards/` | STANDARDS.md, ANTI-PATTERNS.md, stage-4/ (12 procedure extracts) | Engineering principles + documented failure patterns + per-stage procedure libraries |
 | `templates/` | 6 templates | Issue creation, review, handover, config propagation |
 | `reference/` | tool-selection, lane-selection, building-skills, failed-experiments, quality-metrics + research guides | Self-healing, tool selection, quality validation |
-| `ralph/` | 10 files | 3-tier review checklists (Haiku/Sonnet/Opus) + plugin config |
+| `ralph/` | 9 files | Review checklists (Sonnet/Opus, plus the plugin's surface checklist) + plugin config |
 | `scripts/` | 80 scripts (35 Python + 45 bash incl. 40 wrapper-lane sst3-*.sh) | Enforcement hooks, automation, code-awareness wrapper-lane |
 | `tests/` | 14 test files + regression suite runner | Regression testing across 8 quality dimensions |
 | `mcp-servers/` | Custom MCP server | Evidence-enforced GitHub checkbox operations |

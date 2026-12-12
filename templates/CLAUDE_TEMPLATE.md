@@ -18,11 +18,11 @@
 - **AP #11 Stopping vs Applying**: when an audit surfaces a documented violation, RUN the full process (false-positive sweep then apply). Don't stop to ask permission for fixes the standards already mandate. Don't apply without the sweep.
 - **AP #12 No Observability**: every component needs structured logs, metrics, and audit trails AT WRITE TIME. Not after the first incident.
 - **AP #13 "Proceed" ≠ "Bypass Process"**: when the user says okay / proceed / yes / go ahead, that means **proceed using the full standard process** — not skip the sweeps, gates, Ralph reviews, or guardrails. User authorisation never bypasses workflow.
-- **AP #17 Keep Going Until Done**: do NOT stop mid-work to ask permission, wait for user confirmation, or "check in". Phase checkpoints post a comment to the Issue and CONTINUE. Stop ONLY for: (a) context approaching ~50% remaining (~500K of 1M / ~100K of 200K) — on long/multi-phase work the agent writes the handover and stops with `Needs you: /compact`, then continues after the compact; never operate below 50% remaining; near-completion exemption: ~2-3 turns from done at ~51% → finish, (b) irreversible destructive action needing user consent (force-push, rm -rf, DROP TABLE, branch deletion), (c) genuinely stuck after investigation (not a first-response-to-friction reflex), (d) task complete. Compaction is a CONTINUATION mechanism, not premature stopping.
-- **AP #16 Monitor, Don't Fire-and-Forget**: every script / command / subprocess / test / deployment / commit / push you launch must be verified end-to-end (tail logs, check exit code, verify output, confirm side effects). "Started" is not "done". A `run_in_background` command notifies you when it exits: read its output then. Use Monitor only to wait for a condition while it runs. Be the user's eyes and ears, not just their executioner. If you cannot answer "what happened?" with specifics, you fired and forgot.
-- **AP #18 Sample Invocation Validates Workflow**: for a change to a multi-step pipeline, orchestration, CLI wiring or cross-module argument passing, run the real entry point on a small real input (the repo's recipe: `reference/ap18-workflow-tier-reference.md`) BEFORE closing. Unit + smoke tests are necessary but NOT sufficient. Mocks that accept `**kwargs` silently discard params and do NOT prove propagation — assert `call_args.kwargs[...]` explicitly. Stage 4 Verification Loop mandatory gate. See STANDARDS.md "Testing Priority — Workflow Validation Gate".
-- **Rendered pages are pictured and read** (canonical: STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3): a change a person sees rendered (a page, HTML email, print PDF, social card) is not done until a picture of every touched page at each declared viewport (default desktop 1440 + phone 390; a fixed-size output at its true size) has been taken and Read, every time, never only on request; a page that moves (animation, video, scroll-driven motion) also needs its film sheets and reduced-motion still (`shoot.py --film`). The `sst3-page-review` hook holds Stop and a push to the default branch until then and prints the shoot command. A repo declares its page sources (`page_files`, `ignore_files`, `fixed_size_files`, `motion_files`) and viewports in `.design-fidelity.json`.
-- **Test only what the change touches** (operator rule 2026-11-15; canonical: STANDARDS.md "Which tests get built, and which get run"): build tests for what real inputs do, none for a rare edge case that poses no production risk; at every gate run and wait on only the tests that cover the files the change touches, never the whole repo for a change that touches part of it. The whole suite runs only when the change touches something most tests depend on, or the operator asks. A repo gate that runs every test on every commit or push is a fault to fix. Before a test run or push of over 5 minutes, say what will run, how long, and how much of it covers the change. One ref per push.
+- **AP #17 Keep Going Until Done** (STANDARDS.md "Keep Going Until Done"): do NOT stop mid-work to ask permission, wait for user confirmation, or "check in". Phase checkpoints post a comment to the Issue and CONTINUE. Stop ONLY for: (a) the context floor (**Handover at** below), (b) an irreversible destructive action needing user consent (force-push, `rm -rf`, `DROP TABLE`, branch deletion, overwrites of uncommitted work), (c) genuinely stuck after investigation, (d) task complete.
+- **AP #16 Monitor, Don't Fire-and-Forget** (STANDARDS.md "Monitor, Don't Fire-and-Forget"): every script / command / subprocess / test / deployment / commit / push you launch must be verified end-to-end; "Started" is not "done". A `run_in_background` command notifies you when it exits: read its output then. Use Monitor only to wait for a condition while it runs.
+- **AP #18 Sample Invocation Validates Workflow** (`standards/stage-4/ap18-workflow-tier.md`): for a change to a multi-step pipeline, orchestration, CLI wiring or cross-module argument passing, run the real entry point on a small real input (the repo's recipe: `reference/ap18-workflow-tier-reference.md`) BEFORE closing.
+- **Rendered pages are pictured and read** (canonical: STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3): a change a person sees rendered is not done until every touched page is pictured at each declared viewport, a moving page also by its film sheets and reduced-motion still (`shoot.py --film`), and each picture Read; the `sst3-page-review` hook enforces it.
+- **Test only what the change touches** (operator rule 2026-11-15; canonical: STANDARDS.md "Which tests get built, and which get run"): at every gate run and wait on only the tests that cover the files the change touches. Before a test run or push of over 5 minutes, say what will run, how long, and how much of it covers the change.
 
 **STOP if**: No GitHub Issue exists. Create Issue using `templates/issue-template.md`.
 
@@ -30,14 +30,14 @@
 
 **Context**: read the injected `SST3 CONTEXT GAUGE` line; `/clear` between unrelated tasks
 **Content Budget**: `/Leader` stages load per-stage subsets via `load-stage-rules.sh`
-**Handover at**: ~50% remaining (~500K of 1M / ~100K of 200K) — on long/multi-phase work the agent writes the handover and stops with `Needs you: /compact`, then continues after the compact; never operate below 50% remaining (near-completion exemption: ~2-3 turns from done at ~51% → finish).
+**Handover at**: ~50% remaining — on long/multi-phase work the agent writes the handover and stops with `Needs you: /compact`, then continues after the compact; never operate below 50% remaining (near-completion exemption: ~2-3 turns from done at ~51% → finish; STANDARDS.md "Keep Going Until Done").
 **Issue Header**: `## Solo Assignment (SST3 Automated)`
 **Branch**: `solo/issue-{number}-{description}` (commit per file, no PR)
 **Merge**: Direct merge to main after Ralph Review passes (BEFORE user review - protects work)
 
 ### Execution Guardrails (Built-in)
 
-Pre-start read (CLAUDE.md + STANDARDS.md + Issue) → phase checkpoints (on long work, when remaining nears ~50%, write the handover and stop with `Needs you: /compact`, then continue after it; never below 50% remaining) → post-compact re-read → verification loop until clean → user-review-checklist.md.
+Pre-start read (CLAUDE.md + STANDARDS.md + Issue) → phase checkpoints (post and continue; handover per **Handover at** above) → post-compact re-read → verification loop until clean → user-review-checklist.md.
 
 ### Branch Safety (CRITICAL — DO NOT VIOLATE)
 
@@ -68,9 +68,9 @@ See: `reference/research-reference-guide.md` for complete guide
 
 ## Ralph Review Loop (required)
 
-**Subagents are PLANNING ONLY** - they review, they do NOT write code. The one exception: the Ralph escalation fix agent.
+**Subagents are PLANNING ONLY** - they review, they do NOT write code. The one exception: the Ralph escalation fix agent. Roles: `workflow/WORKFLOW.md` (top).
 
-**Flow**: Implement → preflight script → Sonnet → Opus (at most 2 fix cycles, then ONE fix agent, then stop-and-report) → Verification Loop → **Merge to main** → User Review
+**Flow**: Implement → Verification Loop → preflight script → Sonnet → Opus → Verification Loop → **Merge to main** → User Review
 
 | Step | Model | Purpose | Invocation |
 |------|-------|---------|------------|
@@ -78,7 +78,7 @@ See: `reference/research-reference-guide.md` for complete guide
 | Sonnet | `sonnet` (required) | Surface and logic checks | `Agent(model=sonnet, run_in_background=false, prompt="Review per SST3/ralph/sonnet-review.md...")` |
 | Opus | `opus` (required) | Deep analysis | `Agent(model=opus, run_in_background=false, prompt="Review per SST3/ralph/opus-review.md...")` |
 
-**On FAIL any tier** (a tier FAILs only on a PRODUCTION FAULT: shipped code gives a wrong result for an input a real user or system can send): Main agent fixes → test suite → ONE Sonnet fix check on the fix diff → resume at the NEXT tier; at most 2 fix cycles. A third production fault escalates to ONE fix agent with write access on the strongest model available (Fable where offered) — the only subagent that writes code — then one Sonnet fix check; if that does not PASS, STOP and report the outstanding findings to the operator (terminal state — never a silent abandon). Test, doc and record GAPs are fixed in place with no re-review; RARE EDGE CASEs are recorded, not fixed (unless money loss, data loss or a security hole). Canonical: `standards/stage-4/ralph-review.md`.
+**On FAIL any tier**: follow `standards/stage-4/ralph-review.md` (what fails a tier, the fix cycles, the one fix agent, STOP, GAPs and RARE EDGE CASEs). Signal the counter: `--restart` at each fix cycle, `--escalate` when the fix agent is dispatched; unsignalled, the count stays 0.
 **On PASS of both tiers**: Verification Loop (Gate 1), then merge to main (protects work), then user review
 
 **Checklists**: `ralph/`
@@ -103,7 +103,7 @@ Execute phase 1, commit per file, push, post checkpoint
 Execute phase 2, commit per file, push, post checkpoint
 ...
 Run verification loop until clean (overengineering, reuse, duplication, fallbacks, wiring, regression, quality, pages pictured and read)
-Run Ralph Review (preflight script → Sonnet → Opus)
+Run Ralph Review (preflight script → Sonnet → Opus), then the verification loop again
 Merge to main (BEFORE user review - protects work, check for conflicts first)
 Post user-review-checklist.md (from TEMPLATE, ALL sections mandatory)
 User reviews and approves

@@ -1,7 +1,7 @@
 # Stage 2 — Layer-1 / Layer-2 Draft-Check Prompt Angle Catalogue
 
 > Cluster file loaded by `load-stage-rules.sh 2`.
-> Layer-2 prompts differ from Layer-1 (AP #14c), so the two layers do not share blind spots.
+> Layer-2 prompts differ from Layer-1 (AP #14b), so the two layers do not share blind spots.
 
 <!-- stages: 2 -->
 ## Layer-1 draft-check angles (step 5)
@@ -11,7 +11,7 @@
 - **carve-out respect** — for each Stage-1 Hard NO / deferred / follow-up carve-out, confirm the draft does not re-absorb it.
 
 <!-- stages: 2 -->
-## Layer-2 draft-check angles (step 6 — DIFFERENT prompt, AP #14c)
+## Layer-2 draft-check angles (step 6 — DIFFERENT prompt, AP #14b)
 
 - **gaps / overengineering / false-positives** — the base Layer-2 mandate.
 - **backwards-compatibility source-read** — read the EXISTING code at the relevant `file:line` BEFORE evaluating any backwards-compatibility, semantic-equivalence, or literal-accuracy claim.

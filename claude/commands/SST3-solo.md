@@ -122,7 +122,7 @@ Describe the task you need to complete:
 
 ### After Compact (Context Recovery)
 - [ ] Re-read CLAUDE.md
-- [ ] Re-read STANDARDS.md
+- [ ] Re-run `bash $SST3/load-stage-rules.sh <stage>`
 - [ ] Re-read Issue (or last checkpoint comment)
 - [ ] Continue from last checkpoint
 

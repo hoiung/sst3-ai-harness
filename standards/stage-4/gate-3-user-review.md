@@ -33,4 +33,4 @@ Items without any flag default to UNVERIFIED → trigger Stage 5 re-litigation. 
 
 - `../../templates/user-review-checklist.md` — the template.
 - `.claude/commands/Leader.md` Stage 4 Gate 3 — operator-facing procedure.
-- Stage 5 `§3-Deferral Re-Litigation Angle` in `.claude/commands/Leader.md` — the audit-time enforcement.
+- Stage 5 `§3-Deferral Re-Litigation Angle` in `stage-5/post-implementation-review-procedure.md` step 1 — the audit-time enforcement.

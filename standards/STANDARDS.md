@@ -81,7 +81,7 @@ See: `ANTI-PATTERNS.md` for top 5 recurring problems (Issue #79)
 
 **Compression, not deletion** (Issue #124): preserve all functional content.
 
-<!-- stages: 2 -->
+<!-- stages: 4 -->
 ### Skill Authoring
 
 Skills are AI-for-AI. A skill (`.claude/skills/*/SKILL.md` + companions, `.claude/commands/*`) and the SST3 harness canonical (STANDARDS / ANTI-PATTERNS / WORKFLOW / CLAUDE.md / templates / ralph / reference / stage-extracts) are "Internal AI-to-AI" artifacts — write them lean per the Three-Category rule above. **STRIP THE STORY, keep the RULE.**
@@ -222,7 +222,7 @@ See: ../workflow/WORKFLOW.md (Stage 1 — Research) for research-specific critic
 2. Check every proposed change against every loaded source in the SAME pass, not sequentially. Any failed check = invalid edit.
 3. Conflicts between sources must be resolved EXPLICITLY via documented conflict-resolution rules. Never silently pick one.
 4. New audit/subagent output is ADDITIVE to the collective, never replacement.
-5. The mandatory-reading list at the top of any skill / CLAUDE.md is non-negotiable. Reading 1 of N = reading 0.
+5. The mandatory-reading list at the top of any skill / CLAUDE.md is read in full: reading 1 of N = reading 0.
 6. Commit messages must name every source consulted. Shorter than the mandatory-reading list = invalid edit.
 7. **SST3 self-reference**: never edit a STANDARDS / ANTI-PATTERNS / workflow / template / ralph / hook file without cross-checking the rest of the SST3 corpus first. The corpus governs itself.
 
@@ -233,7 +233,7 @@ See: ../workflow/WORKFLOW.md (Stage 1 — Research) for research-specific critic
 
 **Principle**: Use subagents for big, independent pieces of work and brief each one precisely; do work you can finish in a handful of tool calls yourself. A second pass from a different angle than the first stays. The main agent checks every finding against source before acting, and records how each claim was proved.
 
-**Scope gate (read FIRST — this whole discipline is for SUBSTANTIVE work only)**: a swarm governs audits, migrations, cross-repo reviews — work that genuinely spans many files/claims. A **trivial, yes/no, single-file, or single-fact question is NOT swarm work**: answer it directly with one `grep` / read / `git` command, SOLO. Before launching ANY swarm or Workflow, ask "could one command answer this?" — if yes, just run it. Over-swarming a trivial lookup burns the operator's tokens for ZERO added correctness and reads as not thinking (dotfiles#534: 6 agents fired at a one-line yes/no about a single artifact — a single `grep` answered it; operator emphatic). "Ultracode" / "be thorough" raises the bar on substantive work; it does NOT license swarming trivial questions. Match agent count to the QUESTION, not to a standing default. <!-- c4:T60 --> On Issue work, a Scope-gate skip rationale is written into the Issue body (one line: the skipped swarm or stage, and why one command answered it), not only the feedback file.
+**Scope gate (this whole discipline is for substantive work only)**: a swarm governs audits, migrations, cross-repo reviews — work that genuinely spans many files/claims. A **trivial, yes/no, single-file, or single-fact question is NOT swarm work**: answer it directly with one `grep` / read / `git` command, SOLO. Before launching ANY swarm or Workflow, ask "could one command answer this?" — if yes, just run it. Over-swarming a trivial lookup burns the operator's tokens for no added correctness (dotfiles#534). "Ultracode" / "be thorough" raises the bar on substantive work; it does NOT license swarming trivial questions. Match agent count to the QUESTION, not to a standing default. <!-- c4:T60 --> On Issue work, a Scope-gate skip rationale is written into the Issue body (one line: the skipped swarm or stage, and why one command answered it), not only the feedback file.
 
 **Rules**:
 1. **Size the swarm to the work**: one subagent per big, independent piece (an angle, a directory, a file set, a claim category); a check a handful of tool calls finishes stays with the main agent. Each subagent gets a precise brief: the goal, what is already ruled out, the files to read, the RESULT block.
@@ -255,11 +255,11 @@ See: ../workflow/WORKFLOW.md (Stage 1 — Research) for research-specific critic
 
 #### Default Dispatch Mechanism — the Workflow tool (#514)
 
-**Rule**: the dynamic **Workflow tool** is the DEFAULT dispatch mechanism for every `/Leader` parallel swarm (Stage 1 research, Stage 2 draft-check, Stage 3 sanity-check, Stage 5 post-implementation audit). Author the swarm inline and run it via the Workflow tool; do NOT hand-dispatch Agent/Task subagents for these swarms. Plain Agent/Task dispatch is retained ONLY as a documented fallback for a trivial single-angle check (one reader, no cross-check layer). This supersedes #507's optional/`ultracode`-gated framing: "optional" had no reliable trigger — the imperative "Launch parallel subagents" overrode the soft "MAY", so the feature never fired even when explicitly directed. Ralph Review tiers (sequential Sonnet→Opus, each reviewing the whole diff once) and the AP #20 checkbox-MCP gates (Layer 1, the phase-boundary tick, and Layer 3, the Gate 1 check) are NOT swarms — they stay Agent/Task and are NOT converted. The Ralph escalation is not a Workflow and not a tier: it is ONE `ralph-fixer` Agent dispatch on the third production fault (`stage-4/ralph-review.md` "Escalation: one Fable fix").
+**Rule**: the dynamic **Workflow tool** is the DEFAULT dispatch mechanism for every `/Leader` parallel swarm (Stage 1 research, Stage 2 draft-check, Stage 3 sanity-check, Stage 5 post-implementation audit). Author the swarm inline and run it via the Workflow tool; do NOT hand-dispatch Agent/Task subagents for these swarms. Plain Agent/Task dispatch is retained ONLY as a documented fallback for a trivial single-angle check (one reader, no cross-check layer). This supersedes #507's optional/`ultracode`-gated framing ("optional" had no reliable trigger). Ralph Review tiers (sequential Sonnet→Opus, each reviewing the whole diff once) and the AP #20 checkbox-MCP gates (Layer 1, the phase-boundary tick, and Layer 3, the Gate 1 check) are NOT swarms — they stay Agent/Task and are NOT converted. The Ralph escalation is not a Workflow and not a tier: it is ONE `ralph-fixer` Agent dispatch on the third production fault (`stage-4/ralph-review.md` "Escalation: one Fable fix").
 
 **Monitoring (AP #16)**: a backgrounded Workflow run is launched-not-done. The orchestrator **monitors** the Workflow end-to-end: launch → await the completion notification (or poll its status) → read the run output → verify every finding against source (AP #14) before acting. A `wf_…` run id is recorded in the stage checkpoint as the audit trail. "Started" is never "complete". <!-- c4:T15 --> Workflow legs write to script-named paths, never leg-chosen ones. Narrative legs return free text ending in a fenced RESULT block or, if schema'd, cap string fields at 1,200+ chars. Never put `head`/`tail` between a writer and a load-bearing exit code (use `PIPESTATUS` or a full-output file; the Bash Output Budgets `tail -n 100` is for logs, not gating); gate chained commands (`set -e` or per-step exit checks). A pausable run saves each leg's result to a file and ends with a continuation script over them; never edit one prompt of a concurrent fan-out and resume (later legs re-run live). Syntax-check the script or run a 1-agent smoke leg before full dispatch.
 
-**Scope-scaling**: swarm size matches the work (one subtask per big, independent angle / directory / claim-cluster), neither a fixed count nor unbounded: a small job, such as a Stage-2 draft-check, gets few subtasks; a large audit gets more (rule 1 above). **Kill/timeout seam for a frozen background Workflow** (freeze-detection parity with a hung subprocess): a backgrounded Workflow run surfaces a task-id + a `wf_…` run id. Monitor it per AP #16 — await the completion notification (the harness re-invokes you when it finishes) or watch `/workflows` / read the run's task-output file. If a run exceeds its expected wall-clock with NO completion notification AND `/workflows` (or the output file) shows no forward progress, treat it as frozen: stop it with `TaskStop <task-id>`, then re-author with a smaller fan-out (fewer concurrent subtasks) or split the swarm into sequential batches and re-run. Do NOT leave a frozen run unbounded — an un-monitored background Workflow is the AP #16 fire-and-forget failure mode. (Wall-clock baseline: a typical /Leader audit swarm completes in minutes; a run with no notification well past that, and no `/workflows` progress, is the kill trigger.)
+**Scope-scaling**: swarm size matches the work (one subtask per big, independent angle / directory / claim-cluster), neither a fixed count nor unbounded: a small job, such as a Stage-2 draft-check, gets few subtasks; a large audit gets more (rule 1 above). **Kill/timeout seam for a frozen background Workflow** (freeze-detection parity with a hung subprocess): a backgrounded Workflow run surfaces a task-id + a `wf_…` run id. Monitor it per AP #16 — await the completion notification (the harness re-invokes you when it finishes) or read the run's task-output file. If a run exceeds its expected wall-clock with NO completion notification AND the output file shows no forward progress, treat it as frozen: stop it with `TaskStop <task-id>`, then re-author with a smaller fan-out (fewer concurrent subtasks) or split the swarm into sequential batches and re-run. Do NOT leave a frozen run unbounded — an un-monitored background Workflow is the AP #16 fire-and-forget failure mode. (Wall-clock baseline: a typical /Leader audit swarm completes in minutes; a run with no notification well past that, and no output-file progress, is the kill trigger.)
 
 <!-- stages: 1,3,5 -->
 #### Default Tier Assignment per Swarm Role
@@ -278,14 +278,14 @@ See: ../workflow/WORKFLOW.md (Stage 1 — Research) for research-specific critic
 
 **Design principle**: start deterministic — a static role→tier map via `agent({model})` + this table. Do NOT build adaptive / budget-aware tiering in v1; ship the deterministic table first.
 
-**OPEN integration-research** (tagged `[research]`, not v1 gates): validate role→tier quality-vs-cost across n>1 real runs; deterministic-table vs adaptive-escalation comparison; token-rate-limit optimisation (Sonnet = fewest raw tokens); confirm no leg needs the 1M window (a Sonnet/Haiku override drops to 200K — fine for lean legs). Provenance: Issue #16. Answered: StructuredOutput reliability by tier ("Workflow Tool Operational Quirks").
+**OPEN integration-research** (tagged `[research]`, not v1 gates): validate role→tier quality-vs-cost across n>1 real runs; deterministic-table vs adaptive-escalation comparison; token-rate-limit optimisation (Sonnet = fewest raw tokens); confirm no leg needs the 1M window (only Haiku 4.5 or older is 200K). Provenance: Issue #16. Answered: StructuredOutput reliability by tier ("Workflow Tool Operational Quirks").
 
 <!-- stages: 1 -->
 #### Stage 1 Layer-2 Adversarial Gap-Finder Discipline (Theme 8, #477)
 
 **Principle**: Layer-1 swarm finds what's in scope; Layer-2 adversarial swarm finds what Layer-1 missed. Different lens = different blind spots = real gap coverage. Mandatory for infrastructure / governance / cross-cutting Stage 1 research.
 
-**The Layer-2 prompt** (verbatim template): "Layer-1 found X, Y, Z. Find 3 things they missed — either (a) false-positive claims already covered by modern equivalents, or (b) genuine gaps not yet surfaced." Make the Layer-2 prompt differ from Layer-1 (per AP #14c).
+**The Layer-2 prompt** (verbatim template): "Layer-1 found X, Y, Z. Find 3 things they missed — either (a) false-positive claims already covered by modern equivalents, or (b) genuine gaps not yet surfaced." Make the Layer-2 prompt differ from Layer-1 (per AP #14b).
 
 **Two failure modes Layer-2 catches**:
 
@@ -340,7 +340,7 @@ Main agent parses the RESULT block; subagent prose body is informational. Reduce
 <!-- stages: 4 -->
 ### Bash Output Budgets (#406 F4.7)
 
-Default flags for the 10 commands SST3 runs hot. Provenance: each row backed by file:line in the audit findings of #406. The `tee-run.sh` wrapper (`../scripts/tee-run.sh <label> -- <cmd>`) provides recovery for any compressed output: full log saved to `~/.cache/sst3/tee/`, last 200 lines printed.
+Default flags for the 10 commands SST3 runs hot. Provenance: each row backed by file:line in the audit findings of #406. The `tee-run.sh` wrapper (`bash $SST3/tee-run.sh <label> -- <cmd>`) provides recovery for any compressed output: full log saved to `~/.cache/sst3/tee/`, last 200 lines printed.
 
 | Command | Default | Why |
 |---|---|---|
@@ -355,7 +355,7 @@ Default flags for the 10 commands SST3 runs hot. Provenance: each row backed by 
 | `curl` | `--fail --max-time 30` (any JSON consumer pipes through `jq -e .`) | Fail loud on HTTP errors; no invalid-JSON consumers |
 | Logs | `tail -n 100` or `tee-run.sh logs -- cat <log>` | Never `cat` a log of unknown size |
 
-Rule of thumb: any single Bash invocation that produces > 200 lines should be wrapped with `../scripts/tee-run.sh <label> -- <cmd>` so the agent gets the tail and the full log is recoverable.
+Rule of thumb: any single Bash invocation that produces > 200 lines should be wrapped with `bash $SST3/tee-run.sh <label> -- <cmd>` so the agent gets the tail and the full log is recoverable.
 
 <!-- stages: 4 -->
 ### Structural Code Queries — Wrapper-Lane First, Subagent Fallback
@@ -803,7 +803,7 @@ The opaque-token mechanism for hash-redacting literal business identifiers in pu
 
 **Principle**: Audits are line-by-line per directory using separate subagents, NOT grep pattern skims. Each subagent gets a focused area. Covers: scope review, wiring check, inefficiency scan, memory leaks, STANDARDS.md compliance.
 
-**Evidence**: OHLCV audit first pass (grep skim) missed 40-60% of issues. Line-by-line with separate subagents per directory catches everything.
+**Evidence**: OHLCV audit first pass (grep skim) missed 40-60% of issues.
 
 ---
 
@@ -840,9 +840,9 @@ Comment WHY for non-obvious business logic (e.g., `time.sleep(2)` for IBKR rate-
 <!-- stages: 1,2,3 -->
 ### Plan Mode by Default
 
-**Principle**: Default state is plan-only. No file ops, no subagents, no commands until execution trigger.
+**Principle**: Default state is plan-only. No file changes, no commits until execution trigger.
 
-**Execution triggers**: "work on #X", "implement", "autonomously".
+**Execution triggers**: "work on #X", "implement", "autonomously"; `/Leader N` runs that stage's steps.
 
 **Immediate execution** (ALL must be true): <5 min, <10 lines, zero external deps, reversible, user explicitly requested.
 
@@ -928,7 +928,7 @@ Canonical audit signal for verifying that `mcp__github-checkbox__update_issue_ch
 <!-- stages: 5 -->
 ## Task-Close Drain Gate (Canonical)
 
-Every Stage-5 task close must verify residue drained or waived — `bash $SST3/leader-stage5-drain-check.sh <issue>` exit 0 mandatory before sign-off. The gate fires on six classes (D1: uncommitted task-touched files / D2: self-created stash / D3: self-opened worktree / D4: un-pushed commits / D5: unfinished propagation tail — dotfiles-scoped / D6: the issue's dotfiles feedback file `feedback-<repo>-<issue>.md` is not committed + pushed + synced to `origin/master` — runs regardless of `--repo`, since feedback lives in dotfiles even when the work repo differs; #522). Either drain the residue and re-run, or pass an explicit `--waive-residue <class>:<reason>` flag per class to record the operator's deliberate exception. Residue that is only another live session's in-flight work (its uncommitted mirror copies or its unpushed branch, matched to that session's Issue and commits) does not hold the close: waive that class with a reason naming the other Issue and its files, and message that session (`SendMessage`) to record and publish its side once it finishes, so the copies end in sync and nothing is skipped (operator rule, dotfiles#588). Its work is never touched, committed or pushed from here, and this Issue's own residue is drained, never waived on this ground. Layer-A pre-flight (Leader.md step 7a.1, between the 7a.0 sweep and the 7a completeness check) + Layer-B GHA failsafe (`.github/workflows/stage5-completeness.yml`) replay the same gate server-side; both layers are mandatory. Parallel to the completeness-gate principle (#460 W4) but enforces "the task left no residue", not "the feature is complete". Introduced in #493 Phase 2.
+Every Stage-5 task close must verify residue drained or waived — `bash $SST3/leader-stage5-drain-check.sh <issue>` exit 0 mandatory before sign-off. The gate fires on six classes (D1: uncommitted task-touched files / D2: self-created stash / D3: self-opened worktree / D4: un-pushed commits / D5: unfinished propagation tail — dotfiles-scoped / D6: the issue's dotfiles feedback file `feedback-<repo>-<issue>.md` is not committed + pushed + synced to `origin/master` — runs regardless of `--repo`, since feedback lives in dotfiles even when the work repo differs; #522). Either drain the residue and re-run, or pass an explicit `--waive-residue <class>:<reason>` flag per class to record the operator's deliberate exception. Residue that is only another live session's in-flight work (its uncommitted mirror copies or its unpushed branch, matched to that session's Issue and commits) does not hold the close: waive that class with a reason naming the other Issue and its files, and message that session (`SendMessage`) to record and publish its side once it finishes, so the copies end in sync and nothing is skipped (operator rule, dotfiles#588). Its work is never touched, committed or pushed from here, and this Issue's own residue is drained, never waived on this ground. Layer-A pre-flight (`post-implementation-review-procedure.md` step 7a.1) + Layer-B GHA failsafe (`.github/workflows/stage5-completeness.yml`) replay the same gate server-side; both layers are mandatory. Parallel to the completeness-gate principle (#460 W4) but enforces "the task left no residue", not "the feature is complete". Introduced in #493 Phase 2.
 
 <!-- stages: 4 -->
 ## Per-Stage Feedback Capture (Canonical)
@@ -1367,7 +1367,7 @@ Cross-link: the **three-signal contract policy** + **Raw-tool cross-validation R
 
 **Apply rule**: ACs without falsifiable verification get rewritten in-place OR moved to Cleanup Requirements with rationale BEFORE subagent dispatch. Do NOT pass unfalsifiable ACs into the Stage 3 swarm — subagents anchor on whatever scope they receive.
 
-**Verify**: ``grep -cE '^- \[ \] \*?\*?\(?[0-9]+\.[0-9]+' <issue-draft>`` returns count of ACs; spot-check 3-5 random ACs and confirm each carries either a verification command (`grep`/`wc`/`pytest`/`exit 0`) OR a verbatim file:line target. Document any reject→rewrite in the per-stage feedback file Stage 2 `worked` field.
+**Verify**: ``grep -cE '^- \[ \] \*\*AC' <issue-draft>`` returns count of ACs; spot-check 3-5 random ACs and confirm each carries either a verification command (`grep`/`wc`/`pytest`/`exit 0`) OR a verbatim file:line target. Document any reject→rewrite in the per-stage feedback file Stage 2 `worked` field.
 
 **Self-gate Tier A ACs** (dotfiles#495 FRAG-2): Self-gate Tier A ACs (AC whose verification literal IS the Stage-5 sign-off of the Issue containing them — i.e. self-referential closure dependency) carry the tag `<!-- self-gate-ac: <reason> -->` on the line IMMEDIATELY preceding the checkbox; see `../templates/issue-template.md` `### Self-Gate AC Marker` for the canonical convention. Without the tag the cadence hook treats the AC as a normal Tier A and blocks Phase-N+1 commits per AP #20.
 
@@ -1402,7 +1402,7 @@ Cross-link: the **three-signal contract policy** + **Raw-tool cross-validation R
 
 **Two-stage contract**: a Stage 1 baseline grep enumeration, then a Stage 4 count-drift gate, both in ANTI-PATTERNS.md AP #24 "How to apply".
 
-**Enforcement**: ANTI-PATTERNS.md AP #24 (canonical rule), `.claude/commands/Leader.md` Stage 1 step 2.1 (subagent dispatch), `WORKFLOW.md` Verification Loop (Stage 4 Gate 1 checkbox).
+**Enforcement**: ANTI-PATTERNS.md AP #24 (canonical rule), `stage-1/research-swarm-procedure.md` step 2.1 (subagent dispatch), `WORKFLOW.md` Verification Loop (Stage 4 Gate 1 checkbox).
 
 **Generalisation to pattern-classes (AP #14e — dotfiles#495)**: the same enumeration discipline applies when the change is a regex/glob/pattern-class extension across multiple files; the procedure is ANTI-PATTERNS.md AP #14e.
 

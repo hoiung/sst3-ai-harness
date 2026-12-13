@@ -14,13 +14,14 @@ TRACKED_AUTOSTAGE_FOLDERS = ["SST3-metrics", "archive", "docs"]
 # edit (2026-12-13), with no headroom, and the target equals the cap. check-size-limits.py
 # exits 1 on every commit when a total is over its cap (> cap; at the cap passes). Raising
 # a cap is an edit here in the same commit as the growth, and that commit's feedback
-# `replaces:` line says why.
+# `replaces:` line says why. CLAUDE_TEMPLATE.md counts from #590 Stage 5 (+4,847 tokens:
+# the template counted, not growth; measured after #592).
 LIMITS = {
-    "SST3_TOTAL_TARGET": 179779,
-    "SST3_TOTAL_CAP": 179779,
+    "SST3_TOTAL_TARGET": 184624,
+    "SST3_TOTAL_CAP": 184624,
     "SST3/workflow": 9662,
     "SST3/standards": 65002,
-    "SST3/templates": 13484,
+    "SST3/templates": 18331,
     "SST3/reference": 21471,
     ".claude/commands": 17123,
     "CLAUDE.md": 500  # lines, not tokens - user-specified limit

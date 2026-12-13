@@ -9,6 +9,9 @@
 #          The stderr sentinel lets consumers distinguish "all clean" (exit 0,
 #          empty stdout, sentinel present) from "didn't run" (no sentinel).
 # Engine:  lychee. Exit 127 + stderr contract on missing engine.
+# Accept:  1xx, 2xx, 403 and 429 are live: a site answering a bot with 403 (a bot
+#          challenge: Upwork, Indeed) or 429 (rate limit) serves the page to a
+#          reader, so neither is a broken link (dotfiles#590 Stage 5).
 # Exit:    0 = clean, 1 = --strict + broken found, 2 = lychee crashed.
 # Note:    --strict: exit 1 if any failed link is found (for pre-commit gating).
 #          #445 R4 fix: jq filter was reading `.fail_map` but lychee emits
@@ -81,7 +84,7 @@ fi
 # lychee --format json emits one JSON object summarising all checks.
 # Capture exit code separately: 0 = clean, 2 = errors found, other = crash.
 set +e
-RAW=$(lychee --format json --no-progress --max-concurrency 4 "${PATHS[@]}" 2>/tmp/sst3-lychee.err.$$)
+RAW=$(lychee --format json --no-progress --max-concurrency 4 --accept '100..=103,200..=299,403,429' "${PATHS[@]}" 2>/tmp/sst3-lychee.err.$$)
 LYCHEE_EXIT=$?
 set -e
 

@@ -100,11 +100,11 @@ When any Opus finding depends on `sst3-code-*.sh` output, Opus dispatches ≥1 r
 <!-- stages: 4 -->
 ## Counter
 
-`claude/hooks/sst3-ralph-restart-counter.sh` holds the limit for signalled cycles: a `--restart` past the bound or after the escalation, and a second `--escalate` in the stage, are refused with exit 7 and change nothing. The refusal names the next step: "limit reached: signal --escalate and dispatch the one ralph-fixer", or "terminal: stop and report every outstanding finding to the operator". An unsignalled cycle is still invisible: the counter cannot see a fix cycle or an escalation for itself (every tier dispatches under one agent type), so unsignalled the count stays 0.
+`claude/hooks/sst3-ralph-restart-counter.sh` holds the limit for signalled cycles: a `--restart` past the bound or after the escalation, and a second `--escalate` in the stage, are refused with exit 7 and change nothing. The refusal message names the next step. An unsignalled cycle is still invisible: the counter cannot see a fix cycle or an escalation for itself (every tier dispatches under one agent type), so unsignalled the count stays 0.
 
 - `--restart` at each fix cycle. Bound: `SST3_RALPH_RESTART_BOUND`, default 2.
 - `--escalate` when the fix agent is dispatched. It is terminal: a `--restart` after it is refused (exit 7).
-- `--stage5` at the start of each Stage-5 round.
+- `--stage5` at the start of each Stage-5 round. After a Stage-5 escalation it is refused (exit 7) until the operator says to open one: `--stage5 --operator-word '<his words>'`.
 - `--get` for the checkpoint line `ralph_restarts: N` (N = fix cycles; the field name is parsed by scripts and stays).
 
 <!-- stages: 4 -->

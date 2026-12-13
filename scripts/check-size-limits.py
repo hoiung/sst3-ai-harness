@@ -170,9 +170,6 @@ def check_component_sizes(base_path: Path) -> List[Dict]:
             for md_file in component_path.glob('*.md'):
                 if tracked is not None and md_file not in tracked:
                     continue
-                # Skip CLAUDE_TEMPLATE.md (template for other repos, not SST3 workflow)
-                if md_file.name == 'CLAUDE_TEMPLATE.md':
-                    continue
                 content = _read_md(md_file)
                 if content:
                     total_tokens += count_tokens(content)
@@ -204,10 +201,6 @@ def check_total_size(base_path: Path) -> Dict:
     tracked = _tracked_md(base_path)
     for md_file in sst3_path.rglob('*.md'):
         if tracked is not None and md_file not in tracked:
-            continue
-
-        # Skip CLAUDE_TEMPLATE.md (template for other repos, not SST3 workflow)
-        if md_file.name == 'CLAUDE_TEMPLATE.md':
             continue
 
         # Canon only: tests/ (Issue #133), archived files and test fixtures are loaded by no stage

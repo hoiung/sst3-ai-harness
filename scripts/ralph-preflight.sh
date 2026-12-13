@@ -12,15 +12,22 @@
 #   doclint  sst3-doc-lint.sh on the diff's changed *.md files (merge-base of
 #            origin/<default> and HEAD .. HEAD). FAIL when its "sst3-doc-lint:
 #            scanned <N> path(s)" sentinel is missing, it prints ENGINE CRASHED, or
-#            a path has more findings than the merge-base copy of that path (only
-#            net-new findings count: long governance docs carry many old ones).
+#            a path has a finding its merge-base copy lacks (only net-new findings
+#            count: long governance docs carry many old ones). A finding is old when
+#            the merge-base copy has one of the same rule and message on the line this
+#            line came from (git diff of the two copies: an unchanged line is itself, a
+#            reworded line is the line it replaced; in a run of changed lines, the old
+#            line that became it shares the most words with it), or on a line of the
+#            same text (a moved line). So rewording a line keeps its finding old, and
+#            fixing one old finding does not hide a new one elsewhere in the same doc.
 #            Both copies are linted under HEAD's markdownlint config
 #            (.markdownlint*), so the repo's own rule set and ignores decide
 #            what a finding is; a repo with none gets the SST3 house policy
 #            (HOUSE_LINT_POLICY below: one line per paragraph and <placeholder>
 #            text are not findings).
 #            A renamed doc is compared with its merge-base copy under the old name.
-#   doclinks sst3-doc-links.sh --strict on the same files (GITHUB_TOKEN from
+#   doclinks sst3-doc-links.sh --strict on the same files, plus every unchanged doc
+#            that names a file this diff deletes or renames (GITHUB_TOKEN from
 #            `gh auth token` when unset, so links to private repos resolve). FAIL
 #            on exit 2 (lychee crashed), or on exit 1 when a broken link is
 #            net-new: a remote URL absent from the merge-base copy of the doc, or
@@ -145,22 +152,38 @@ put_cfg() { # <dir>
     if [[ ${#CFG[@]} -gt 0 ]]; then for f in "${CFG[@]}"; do g show "HEAD:$f" >"$1/$f"; done
     else printf '%s\n' "$HOUSE_LINT_POLICY" >"$1/.markdownlint-cli2.jsonc"; fi
 }
+# doclinks checks the changed docs plus every unchanged doc that names a file this diff
+# deletes or renames away: a link there to the removed file now breaks, and its target
+# existed at the merge-base, so it counts as net-new below.
+LINK_DOCS=("${DOCS[@]}")
+mapfile -t GONE < <(g diff --name-status -M --diff-filter=DR "$MB" HEAD | awk -F'\t' '{print $2}')
+if [[ ${#GONE[@]} -gt 0 ]]; then
+    declare -A IN_DIFF=(); for p in "${DOCS[@]}"; do IN_DIFF["$p"]=1; done
+    while IFS= read -r d; do
+        [[ -n "$d" && -z "${IN_DIFF[$d]:-}" ]] && LINK_DOCS+=("$d")
+    done < <(for gpath in "${GONE[@]}"; do g grep -l -F -- "$(basename "$gpath")" HEAD -- '*.md' | sed 's/^HEAD://'; done | sort -u)
+fi
 if [[ ${#DOCS[@]} -eq 0 ]]; then
     pass doclint "no *.md in the diff"
-    pass doclinks "no *.md in the diff"
 else
-    # lint_counts <dir> <out-prefix> <paths...>: run the wrapper in <dir>; per-path
-    # finding counts go to <out-prefix>.counts; return the wrapper's exit code.
-    lint_counts() {
+    # lint_sigs <dir> <out-prefix> <paths...>: run the wrapper in <dir>; one line per
+    # finding, "<path>\t<line>\t<rule>|<message>\t<text of its line>", goes to
+    # <out-prefix>.sigs; return the wrapper's exit code.
+    lint_sigs() {
         local dir="$1" out="$2"; shift 2
         ( cd "$dir" && bash "$DOC_LINT" "$@" >"$out.stdout" 2>"$out.stderr" )
         local rc=$?
-        jq -r '.file' <"$out.stdout" 2>/dev/null | sort | uniq -c | awk '{print $2"\t"$1}' >"$out.counts"
+        jq -r '[.file, (.line | tostring), .rule, .description] | @tsv' <"$out.stdout" 2>/dev/null |
+            awk -F'\t' -v dir="$dir" '{
+                f = $1
+                if (!(f in seen)) { n = 0; while ((getline l < (dir "/" f)) > 0) txt[f, ++n] = l; close(dir "/" f); seen[f] = 1 }
+                print f "\t" $2 "\t" $3 "|" $4 "\t" txt[f, $2 + 0]
+            }' >"$out.sigs"
         return $rc
     }
     mkdir -p "$TMP/headtree"; put_cfg "$TMP/headtree"
     g archive HEAD -- "${DOCS[@]}" | tar -x -C "$TMP/headtree"
-    lint_counts "$TMP/headtree" "$TMP/head" "${DOCS[@]}"; LRC=$?
+    lint_sigs "$TMP/headtree" "$TMP/head" "${DOCS[@]}"; LRC=$?
     if [[ $LRC -eq 127 ]]; then
         echo "ralph-preflight: doclint — $(head -1 "$TMP/head.stderr")"; ENGINE_MISSING=1
     elif grep -q 'ENGINE CRASHED' "$TMP/head.stderr" "$TMP/head.stdout" || [[ $LRC -ne 0 ]]; then
@@ -174,15 +197,69 @@ else
         for p in "${DOCS[@]}"; do g cat-file -e "$MB:${BASE_OF[$p]}" 2>/dev/null && BASE_PATHS+=("${BASE_OF[$p]}"); done
         if [[ ${#BASE_PATHS[@]} -gt 0 ]]; then
             g archive "$MB" -- "${BASE_PATHS[@]}" | tar -x -C "$TMP/base"
-            lint_counts "$TMP/base" "$TMP/basecount" "${BASE_PATHS[@]}" || true
+            lint_sigs "$TMP/base" "$TMP/basesig" "${BASE_PATHS[@]}" || true
         else
-            : >"$TMP/basecount.counts"
+            : >"$TMP/basesig.sigs"
         fi
+        # One doc at a time. Each merge-base finding is carried to the head line its line
+        # became (to_head: git diff -U0 of the two copies; a renamed doc against its
+        # merge-base name), and a head finding takes one carried finding of its rule and
+        # message on its own line. What is left on both sides is matched on rule, message
+        # and line text (a moved line); a head finding still unmatched is net-new.
         NETNEW=""
-        while IFS=$'\t' read -r path n; do
-            b="$(awk -F'\t' -v p="${BASE_OF[$path]:-$path}" '$1==p{print $2}' "$TMP/basecount.counts")"
-            [[ "$n" -gt "${b:-0}" ]] && NETNEW+="$path ($((n - ${b:-0})) new; $n now, ${b:-0} at merge-base); "
-        done <"$TMP/head.counts"
+        for p in "${DOCS[@]}"; do
+            g diff --no-ext-diff --no-textconv --no-color -U0 --inter-hunk-context=0 \
+                "$MB:${BASE_OF[$p]}" "HEAD:$p" >"$TMP/hunks" 2>/dev/null || : >"$TMP/hunks"
+            NETNEW+="$(HP="$p" BP="${BASE_OF[$p]}" awk -F'\t' '
+                # most_like(i, k): the new line of changed run i that shares the most words
+                # with old line k of that run (a tie goes to the nearest position).
+                function most_like(i, k,   j, q, c, s, top, at, ow, nw, set, seen) {
+                    split("", set); c = split(was[i, k], ow, " "); for (q = 1; q <= c; q++) set[ow[q]]
+                    top = -1
+                    for (j = 1; j <= n[i]; j++) {
+                        split("", seen); s = 0; c = split(now[i, j], nw, " ")
+                        for (q = 1; q <= c; q++) if ((nw[q] in set) && !(nw[q] in seen)) { seen[nw[q]]; s++ }
+                        if (s > top || (s == top && (j - k) * (j - k) < (at - k) * (at - k))) { top = s; at = j }
+                    }
+                    return at
+                }
+                # to_head(L): the head line that merge-base line L became; 0 when the diff
+                # deleted it.
+                function to_head(L,   i, d) {
+                    for (i = 1; i <= H && L >= bs[i]; i++) {
+                        if (L < bs[i] + m[i]) return (n[i] ? hs[i] + most_like(i, L - bs[i] + 1) - 1 : 0)
+                        d += n[i] - m[i]
+                    }
+                    return L + d
+                }
+                function text(   t) { t = $0; sub(/^[^\t]*\t[^\t]*\t[^\t]*\t/, "", t); return t }
+                BEGIN { hp = ENVIRON["HP"]; bp = ENVIRON["BP"] }
+                # The diff: "@@ -<start>[,<count>] +<start>[,<count>] @@", then the old lines
+                # (-) and new lines (+) of that run. A count of 0 names the line before the gap.
+                FILENAME == ARGV[1] {
+                    if ($0 ~ /^@@ /) {
+                        split($0, w, " "); c = split(substr(w[2], 2), x, ","); d = split(substr(w[3], 2), y, ",")
+                        H++; m[H] = (c > 1 ? x[2] : 1); n[H] = (d > 1 ? y[2] : 1)
+                        bs[H] = x[1] + (m[H] == 0); hs[H] = y[1] + (n[H] == 0); ib = ih = 0
+                    } else if (H && /^-/) was[H, ++ib] = substr($0, 2)
+                    else if (H && /^\+/) now[H, ++ih] = substr($0, 2)
+                    next
+                }
+                FILENAME == ARGV[2] {
+                    if ($1 == bp) { k = to_head($2 + 0) SUBSEP $3; carried[k]++; bkey[++nb] = k; btext[nb] = $3 SUBSEP text() }
+                    next
+                }
+                $1 == hp {
+                    nh++; k = ($2 + 0) SUBSEP $3
+                    if (carried[k] > 0) carried[k]--; else rest[++nr] = $3 SUBSEP text()
+                }
+                END {
+                    for (i = 1; i <= nb; i++) if (carried[bkey[i]] > 0) { carried[bkey[i]]--; moved[btext[i]]++ }
+                    for (i = 1; i <= nr; i++) if (moved[rest[i]] > 0) moved[rest[i]]--; else nn++
+                    if (nn) printf "%s (%d new; %d now, %d at merge-base); ", hp, nn, nh, nb
+                }
+            ' "$TMP/hunks" "$TMP/basesig.sigs" "$TMP/head.sigs")"
+        done
         if [[ -n "$NETNEW" ]]; then
             fail doclint "net-new findings: $NETNEW"
         else
@@ -190,10 +267,14 @@ else
         fi
     fi
 
+fi
+if [[ ${#LINK_DOCS[@]} -eq 0 ]]; then
+    pass doclinks "no *.md in the diff, and no doc names a file it removes"
+else
     ( cd "$WT_REAL" && GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}" \
-        bash "$DOC_LINKS" --strict "${DOCS[@]}" >"$TMP/links.stdout" 2>"$TMP/links.stderr" ); KRC=$?
+        bash "$DOC_LINKS" --strict "${LINK_DOCS[@]}" >"$TMP/links.stdout" 2>"$TMP/links.stderr" ); KRC=$?
     case $KRC in
-        0)   pass doclinks "${#DOCS[@]} changed doc(s), no broken link" ;;
+        0)   pass doclinks "${#LINK_DOCS[@]} doc(s) checked (${#DOCS[@]} changed), no broken link" ;;
         1)   NEWLINKS=""; OLD=0
              while IFS=$'\t' read -r file url; do
                  base="$TMP/linkbase"; : >"$base"

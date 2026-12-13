@@ -54,8 +54,7 @@
 4. **enumerate-before-bounding** — do not set an acceptance threshold, ceiling, or cap
    before the candidate set has been enumerated: enumerate first, then bound. A number
    chosen before the set exists is a guess wearing a threshold's clothing, and every later
-   decision inherits it as though it were measured. Issue #52 fixed a reuse ceiling at
-   "2-3" before the candidate sweep ran, then found the real set already saturated it.
+   decision inherits it as though it were measured (Issue #52).
 5. **credential-role binding** — a new credential/account/identity named in the task gets a research question binding it to a role (automation-consumed vs operator-manual-use) before any AC touching it is scoped.
 6. **PowerShell tree-wide parse check (shape-gated)** — PowerShell-bearing repo audits get a tree-wide PARSE check as their own Layer-1 angle, not diff-scoped (Stage-5 twin: post-implementation procedure).
 7. **new-sibling scratch-tree simulation** — for a new sibling (a strategy core, a package, a

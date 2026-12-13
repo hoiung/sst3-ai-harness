@@ -72,7 +72,8 @@ def check_size_limits(base_path: Path) -> Tuple[bool, str]:
     """Run check-size-limits.py; its exit 1 (a total over its cap) blocks the commit (#590 AC 4.7)."""
     script = base_path / 'SST3' / 'scripts' / 'check-size-limits.py'
     if not script.exists():
-        return True, "check-size-limits.py not found (skipping)"
+        # Could not look, so not a pass (the check_observability rule, #577 S10).
+        return False, f"[BLOCKED] check-size-limits.py not found at {script}: the size check could not run"
 
     cmd = [sys.executable, str(script)]
 

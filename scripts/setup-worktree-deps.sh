@@ -12,6 +12,10 @@
 #       the pre-commit framework + node syntax checks then fail on commit 1. A
 #       worktree sits at <repo>/.claude/worktrees/<name>/ and uv expands no
 #       variable in a path source, so `../<name>` names nothing from there.
+#       A link the repo's .gitignore does not ignore (`node_modules/` with its
+#       trailing slash matches a folder, never a link) is added to the shared
+#       info/exclude, so the tree stays clean for ralph-preflight.sh and
+#       `git worktree remove` (dotfiles#590 Stage 5).
 # USAGE bash scripts/setup-worktree-deps.sh        # run once, right after EnterWorktree
 # EXIT  0 always (idempotent; logs each decision — never silently no-ops).
 set -uo pipefail
@@ -35,12 +39,30 @@ fi
 log "INFO main clone: $main_worktree"
 log "INFO worktree:   $worktree_root"
 
+# A dependency link git would list as untracked goes into info/exclude (shared by
+# every worktree of the clone; in the main clone the same name is a real folder its
+# .gitignore already covers). Runs for a link made now or by an earlier run.
+exclude_file="$(git -C "$worktree_root" rev-parse --path-format=absolute --git-path info/exclude 2>/dev/null)"
+exclude_link() {  # <path relative to the worktree root>
+  local rel="$1"
+  [[ -L "$worktree_root/$rel" ]] || return 0
+  git -C "$worktree_root" check-ignore -q -- "$rel" && return 0
+  if [[ -z "$exclude_file" ]]; then
+    log "WARN $rel is untracked and info/exclude could not be resolved: the tree reads dirty"
+    return 0
+  fi
+  mkdir -p "$(dirname "$exclude_file")"
+  printf '/%s\n' "$rel" >> "$exclude_file"
+  log "EXCLUDE /$rel added to $exclude_file (its .gitignore entry does not match a link)"
+}
+
 linked=0
 for dep in .venv node_modules; do
   src="$main_worktree/$dep"
   dst="$worktree_root/$dep"
   if [[ -e "$dst" || -L "$dst" ]]; then
     log "SKIP $dep already present in worktree"
+    exclude_link "$dep"
     continue
   fi
   if [[ ! -d "$src" ]]; then
@@ -50,6 +72,7 @@ for dep in .venv node_modules; do
   ln -s "$src" "$dst"
   log "LINK $dep -> $src"
   linked=$((linked + 1))
+  exclude_link "$dep"
 done
 
 # Nested node_modules (dotfiles#528 AC 5.1): a multi-package repo (e.g. a `frontend/`
@@ -62,12 +85,14 @@ for sub in "$main_worktree"/*/; do
   nested_dst="$worktree_root/$rel"
   if [[ -e "$nested_dst" || -L "$nested_dst" ]]; then
     log "SKIP $rel already present in worktree"
+    exclude_link "$rel"
     continue
   fi
   mkdir -p "$(dirname "$nested_dst")"
   ln -s "${sub}node_modules" "$nested_dst"
   log "LINK $rel -> ${sub}node_modules"
   linked=$((linked + 1))
+  exclude_link "$rel"
 done
 
 # uv path sources (dotfiles#586 AC 1.7): `path = "../<name>"` in the worktree's

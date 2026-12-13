@@ -33,7 +33,7 @@
 #         * RESTARTS is moved by `open_new_round()` and nothing else, and that
 #           is reachable ONLY from `--restart`;
 #         * `--escalate` is the only reset within a stage; `--stage5` opens
-#           Stage 5's own loop at Stage-5 entry (Stage 4's numbers are archived).
+#           Stage 5's own loop at Stage-5 entry (the current key's numbers are archived).
 #
 # CONTRACT
 #       stdin (event mode) = SubagentStop event JSON. Fields used:
@@ -72,13 +72,20 @@
 #                        the key comes from the cwd: run from another Issue's
 #                        worktree, a bare count reads as this Issue's
 #   --stage5            main agent signals Stage-5 entry (c4:T06, dotfiles#577):
-#                        Stage 4's restarts + escalation are ARCHIVED into
+#                        the current key's restarts + escalation are ARCHIVED into
 #                        stage4_* fields and the loop state resets, so a scoped
 #                        Stage-5 Ralph restart does not inherit Stage 4's terminal
-#                        state. The KEY is unchanged: a new key would silently zero
+#                        state. They are Stage 4's numbers only when run in the
+#                        Stage-4 worktree: a Stage-5 fix worktree opened after
+#                        Gate 2 removed it has its own key, so its archive reads
+#                        0 and null (Stage 4's stay in the Stage-4 key's file).
+#                        --stage5 never changes the key: a new key would silently zero
 #                        every in-flight issue's count (the #568 key change needed a
 #                        migration). A second --stage5 opens a new Stage-5 round:
 #                        the Stage-4 archive is kept, Stage 5's own count restarts.
+#                        After a Stage-5 escalation it is refused (exit 7) unless
+#                        given as `--stage5 --operator-word '<his words>'`, which
+#                        logs the words.
 #
 # EXIT   0 normal. 2 = unknown mode. 3 = INERT (branch derivation failed) —
 #        deliberately NOT a bare 0, so the boundary is visible instead of reading
@@ -87,8 +94,9 @@
 #        5 = state file CORRUPT — it exists but cannot be parsed; refused rather
 #        than answered as 0, because a 0 here would silently reset the bound.
 #        6 = a configuration knob is not a non-negative integer (see below).
-#        7 = REFUSED — a --restart past the bound or after the escalation, or a
-#        second --escalate in the stage; nothing was written, and the message
+#        7 = REFUSED — a --restart past the bound or after the escalation, a
+#        second --escalate in the stage, or a --stage5 after a Stage-5 escalation
+#        without --operator-word; nothing was written, and the message
 #        names the next allowed step. Never shared with 5: the corrupt-state
 #        message invites deleting the state file.
 #        THIS LIST IS THE CONTRACT. Exits 3-6 mean "the number you wanted does
@@ -654,9 +662,21 @@ case "$MODE" in
     # key: the Stage-4 archive is kept (never overwritten with Stage 5's own numbers),
     # and Stage 5's own numbers start again.
     if [[ "$STAGE" -ge 5 ]]; then
+      # After a Stage-5 escalation the loop is terminal, and a new round opens only on
+      # the operator's word (ralph-review.md "Stage 5"). The counter cannot see a STOP,
+      # so it asks for the word after any Stage-5 escalation and logs it.
+      if [[ "$LAST_ESC" != "null" ]]; then
+        OP_WORD="${3:-}"
+        if [[ "${2:-}" != "--operator-word" || -z "${OP_WORD//[[:space:]]/}" ]]; then
+          refuse "--stage5" "after-stage5-escalation last_escalation_restart=$LAST_ESC" \
+            "terminal: Stage 5 has escalated; a new round opens only on the operator's word. Ask him; with his yes run --stage5 --operator-word '<his words>'."
+        fi
+        OP_WORD="$(printf '%s' "$OP_WORD" | tr '\n\r' '  ')"
+      fi
       S5_PRIOR="restarts=$RESTARTS last_escalation_restart=$LAST_ESC"
       RESTARTS=0; ROUND=1; TIER_EVENTS=0; LAST_ESC="null"
       write_state || exit 4
+      [[ -n "${OP_WORD:-}" ]] && audit "stage5-operator-word" "$OP_WORD"
       audit "stage5-already-entered" "stage=$STAGE — new round, prior $S5_PRIOR discarded; archive kept (stage4_restarts=$S4_RESTARTS stage4_last_escalation_restart=$S4_LAST_ESC)"
       exit 0
     fi

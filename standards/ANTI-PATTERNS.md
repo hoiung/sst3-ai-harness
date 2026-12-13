@@ -224,7 +224,7 @@ exit $FAIL
 <!-- stages: 1,4,5 -->
 #### Documented Exception — acknowledged-public identifiers (mirror privacy audit)
 
-Before flagging any operator identifier that appears in the public `SST3-AI-Harness` mirror as a privacy leak, first consult the mirror's `.secret-allowlist` (it enumerates, with rationale, the mirror files that legitimately carry these names) and the operator's public portfolio (the CV under `voice-doc-repo/cv-linkedin/` and the public trading write-up). The operator's flagship trading repos — `project-a` and `project-b`, bare form `auto_pb` — are acknowledged-PUBLIC: the repo CODE is private, but the NAME is a public portfolio asset the operator cites openly to get hired. (This file is itself scrubbed into the mirror, so those two repo names read there as `project-a` / `project-b` — the same repos genericised by `project_name_scrub`; the transform-exempt `.secret-allowlist` is where the real names still appear, which is why it is the list to consult.) Their bare-name appearance in the mirror is NOT a leak and MUST NOT be scrubbed for privacy — only the URL form is blocked (anti-linking defence, `.secret-blocklist-canonical [shared]`), so a surviving bare name is intentional, not a miss. Re-raising this cost a session once (an authorised-then-reversed 16-file scrub, 2026-07-22). Evidence sites documenting this status: `_private_term_table.py`, `sst3_mirror_utils.py`, the `.secret-blocklist-canonical` header, and STANDARDS.md "Public Repo Secret Detection".
+Before flagging any operator identifier that appears in the public `SST3-AI-Harness` mirror as a privacy leak, first consult the mirror's `.secret-allowlist` (it enumerates, with rationale, the mirror files that legitimately carry these names) and the operator's public portfolio (the CV under `voice-doc-repo/cv-linkedin/` and the public trading write-up). The operator's flagship trading repos — `project-a` and `project-b`, bare form `auto_pb` — are acknowledged-PUBLIC: the repo CODE is private, but the NAME is a public portfolio asset the operator cites openly to get hired. (This file is itself scrubbed into the mirror, so those two repo names read there as `project-a` / `project-b` — the same repos genericised by `project_name_scrub`; the transform-exempt `.secret-allowlist` is where the real names still appear, which is why it is the list to consult.) Their bare-name appearance in the mirror is NOT a leak and MUST NOT be scrubbed for privacy — only the URL form is blocked (anti-linking defence, `.secret-blocklist-canonical [shared]`), so a surviving bare name is intentional, not a miss. Evidence sites documenting this status: `_private_term_table.py`, `sst3_mirror_utils.py`, the `.secret-blocklist-canonical` header, and STANDARDS.md "Public Repo Secret Detection".
 
 ---
 
@@ -386,14 +386,14 @@ Before flagging any operator identifier that appears in the public `SST3-AI-Harn
 
 **Pattern (two sides of one coin)**:
 - (a) **Under-use**: dispatching an Explore subagent or running a multi-pass grep to answer a purely structural question (who calls X? callers/callees? blast radius of editing Y? dead functions? tests for Z?) in a wrapper-lane-supported language (Python, TypeScript, TSX, JavaScript, Rust), when a single `bash $SST3/sst3-code-*.sh` call would answer it authoritatively in sub-second time. This is the wrapper-lane instance of AP #10 ("Failure to Search Before Adding" / grep-before-writing).
-- (b) **Over-trust**: taking a wrapper-lane result at face value — especially a "no results" response — without a source spot-check. Silent failure modes include: unsupported-language drop (YAML/SQL/shell edits are invisible to the ast-grep engine), cross-language boundary (Py→HTTP→Rust contract), and keyword-fallback masquerading as a semantic match (`sst3-code-search.sh` is ripgrep/ast-grep keyword-only — there are no embeddings; synonym-sweep before any "no match" conclusion). This is the wrapper-lane instance of AP #11b ("Applying without false-positive check") + AP #14c ("Main agent verifies swarm output against source").
+- (b) **Over-trust**: taking a wrapper-lane result at face value — especially a "no results" response — without a source spot-check. Silent failure modes include: unsupported-language drop (YAML/SQL/shell edits are invisible to the ast-grep engine), cross-language boundary (Py→HTTP→Rust contract), and keyword-fallback masquerading as a semantic match (`sst3-code-search.sh` is ripgrep/ast-grep keyword-only — there are no embeddings; synonym-sweep before any "no match" conclusion). This is the wrapper-lane instance of AP #14c ("Main agent verifies swarm output against source").
 
 **12 subagent-only moments (the wrapper-lane carve-out scope — STANDARDS.md "Structural Code Queries" references this list as canonical)**:
 1. Voice Content Protection + AI-tells — STANDARDS.md "Voice Content Protection (Marker-Driven)" + `../scripts/voice_rules.py`
-2. Intentional-vs-accidental architecture — STANDARDS.md "Subagent Orchestration Discipline" + AP #11b false-positive sweep
+2. Intentional-vs-accidental architecture — STANDARDS.md "Subagent Orchestration Discipline" + AP #14c false-positive sweep
 3. Research Applied Collectively (cross-lens) — STANDARDS.md "Research Must Be Applied Collectively, Never Singularly"
 4. Chat-history scope-drift / opposite-scoping (verifier-led; the panel reads chat, the MAIN AGENT owns the divergence check) — STANDARDS.md "Chat Reconciliation (Verifier-Led)", Leader.md S1/S3/S5 (#522)
-5. False-positive sweep for confirmed violations — AP #11, `user-review-checklist.md` §7
+5. False-positive sweep for confirmed violations — AP #11, `user-review-checklist.md` §3
 6. Scope vs audit 100% alignment — WORKFLOW.md Stage 3, `issue-template.md` AC section
 7. Overengineering / out-of-scope detection — WORKFLOW.md Verification Loop, `issue-template.md` Cleanup Requirements
 8. Design rationale explanation — STANDARDS.md "Use Existing Before Building"
@@ -406,7 +406,7 @@ Before flagging any operator identifier that appears in the public `SST3-AI-Harn
 
 **Self-Healing**: caught reaching for `Agent(Explore)` on a who-calls question in a supported language with the wrapper-lane available → stop, run `bash $SST3/sst3-code-callers.sh` first, narrow the subagent prompt with the result. Caught trusting a "no results" without spot-checking → read one matching file from the area and confirm, then proceed.
 
-**Cross-reference**: AP #10 (grep-before-writing), AP #11b (false-positive sweep), AP #14c (main agent verifies swarm output against source). AP #19 extends those disciplines to wrapper-lane tool output.
+**Cross-reference**: AP #10 (grep-before-writing), AP #14c (main agent verifies swarm output against source). AP #19 extends those disciplines to wrapper-lane tool output.
 
 ---
 
@@ -469,7 +469,7 @@ The manual `mcp__github-checkbox__update_issue_checkbox` invocation is the canon
 
 **How to apply**: Layer-2 subagents present follow-up findings as a COMMENT on the parent issue's Stage 5 summary, NOT as a new GitHub issue. Creating a new issue requires the main agent to surface the proposed scope to the user in chat and obtain explicit approval BEFORE calling `mcp__github__create_issue`. When in doubt, comment don't create.
 
-**Related**: STANDARDS.md "Subagent Orchestration Discipline" (subagent read-only contract; one exception, the Ralph `ralph-fixer` escalation agent); Leader.md Stage 5 DON'T list (added #431 Phase 2b — "Create new GitHub issues autonomously…"); AP #13 ("Proceed" ≠ "Bypass Process" — user authorisation never bypasses workflow, and the inverse: never presume authorisation for scope not discussed).
+**Related**: STANDARDS.md "Subagent Orchestration Discipline" (subagent read-only contract; one exception, the Ralph `ralph-fixer` escalation agent); `post-implementation-review-procedure.md` DON'T list ("Create new GitHub issues autonomously…"); AP #13 ("Proceed" ≠ "Bypass Process" — user authorisation never bypasses workflow, and the inverse: never presume authorisation for scope not discussed).
 
 ---
 
@@ -566,7 +566,7 @@ Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited*
 
 **Enforcement**:
 - `STANDARDS.md` "Marker-Substring Discipline" subsection (cross-reference paragraph).
-- `.claude/commands/Leader.md` Stage 1 step 2.1 (Marker-enumeration angle subagent dispatch).
+- `Leader.md` Stage 1 (`research-swarm-procedure.md` step 2.1): Marker-enumeration angle subagent dispatch.
 - `WORKFLOW.md` Verification Loop "Marker-substring enumeration (AP #24)" checkbox (Stage 4 Gate 1).
 
 **Codependencies**: AP #18 (Sample Invocation) — both fire when marker change affects pipeline; AP #10 (Search Before Adding) — adjacent failure mode (duplicate vs incomplete change); AP #14 (Unverified or Single-Angle Subagent Use) — Layer-2 adversarial gap-finder catches missed marker sites that Layer-1 generic-angle coverage misses.
@@ -706,7 +706,7 @@ evidence to refuse an instruction.
 **Prevention**: before quoting any measurement, name the instrument and confirm it measures
 the quantity being claimed — a counter that RESETS cannot measure a quantity that only
 accumulates. Cross-check against the documented gauge for that quantity — for context that
-is the injected `SST3 CONTEXT GAUGE:` line, or `/context`; never an ambient counter. Do
+is the injected `SST3 CONTEXT GAUGE:` line; never an ambient counter. Do
 not point this at the statusline: an agent cannot read a terminal, so an instruction to
 consult one is unfollowable by its own audience. And treat an operator instruction as an
 instruction: if a real measurement disagrees, state the reading in one line and comply. <!-- c4:T23 --> Take a failure's cause from an artefact that records it (log line, exit reason, per-item record), never from an aggregate count.
@@ -745,14 +745,5 @@ Monitor for these anti-patterns:
 4. **Documentation**: Checksum mismatch between docs
 5. **Shortcuts**: Direct commits bypassing Solo workflow
 6. **Pre-Commit Validation**: Commits without Verification Loop completion
-
-<!-- stages: always -->
-## Escalation Protocol
-
-When anti-pattern detected:
-1. First occurrence: Log warning
-2. Second occurrence: Alert main agent
-3. Third occurrence: Block operations, require manual review
-4. Pattern persists: Trigger full system audit (Issue #79 process)
 
 ---

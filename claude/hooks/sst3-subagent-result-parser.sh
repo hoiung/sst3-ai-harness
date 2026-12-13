@@ -89,7 +89,7 @@ if [[ "$EVENT" == "PostToolUse" ]]; then
     # The count alone cannot say what a production fault now means: after --escalate
     # it reads 0 again, and canon then permits no further fix cycle
     # (ralph-review.md "Escalation: one Fable fix"). The escalation is read from the
-    # current stage's state field: --stage5 archives Stage 4's and opens a fresh limit.
+    # current stage's state field: --stage5 opens a fresh limit.
     # The path comes from a dry run, which never writes a state file; no file means
     # no escalation. --get names the issue, worktree and key it read on stderr; that
     # line goes into the message, because the key comes from the cwd and a count read

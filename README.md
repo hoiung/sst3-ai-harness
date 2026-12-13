@@ -12,7 +12,7 @@ SST3 is a **production agent harness** and **AI delivery methodology framework**
 
 - **5-Stage Delivery Lifecycle**: Research → Issue Creation → Triple-Check → Implementation → Post-Implementation Review
 - **Automated Review (Ralph)**: a preflight script for the mechanical checks → Sonnet logic review → Opus architectural audit, with machine-readable pass/fail tokens
-- **16 Pre-Commit Enforcement Hooks**: Token budget monitoring, mirror drift detection, hardcoded parameter detection, public-repo secret scan, plus standard hygiene checks (trailing whitespace, large-file guard, JSON/YAML/TOML validity)
+- **15 Pre-Commit Enforcement Hooks**: Token budget monitoring, mirror drift detection, hardcoded parameter detection, public-repo secret scan, plus standard hygiene checks (trailing whitespace, large-file guard, JSON/YAML/TOML validity)
 - **Structured Context Management**: Handover protocols, crash recovery checkpoints, context budget tracking across 1M-token sessions
 - **Self-Healing Operations**: 8 documented failure scenarios with recovery procedures, derived from real production incidents
 
@@ -103,7 +103,7 @@ Named after Ralph Wiggum (if Ralph can spot it, it's really wrong). A preflight 
 
 ### Branch safety, commit-per-file, direct merge after Ralph
 
-Work happens on a solo branch (`solo/issue-{N}-description`). The main orchestrator agent **NEVER switches branches** mid-work. That's one of the loudest ways to lose uncommitted changes. Commits are per-file, with descriptive messages. After all three Ralph tiers pass, the merge to `main` happens immediately (protecting the work from a late conflict), then the human review checklist gets posted. This order matters: merge protects work, then human reviews for judgement calls the Ralph tiers aren't built to catch.
+Work happens on a solo branch (`solo/issue-{N}-description`). The main orchestrator agent **NEVER switches branches** mid-work. That's one of the loudest ways to lose uncommitted changes. Commits are per-file, with descriptive messages. After Ralph Review passes, the merge to `main` happens immediately (protecting the work from a late conflict), then the human review checklist gets posted. This order matters: merge protects work, then human reviews for judgement calls the Ralph tiers aren't built to catch.
 
 ### Keep going until done (AP #17)
 
@@ -152,7 +152,7 @@ Automate the repeatable. Spend your edge where humans still win: creativity, int
 | Automated tests | 11,100+ including E2E against live broker APIs |
 | Concurrent agents | Dynamically scaled parallel agent swarms (research, review, implementation) |
 | Quality gate pass rate | Ralph Review (preflight, Sonnet, Opus) on every merge |
-| Pre-commit hooks | 16 enforcement hooks (mirror drift, secret scan, hardcoded params, etc.) |
+| Pre-commit hooks | 15 enforcement hooks (mirror drift, secret scan, hardcoded params, etc.) |
 | Methodology generations | 3 (SST1 → SST2 → SST3), each driven by real failures |
 | Framework components | 270 tracked files: standards (incl. 12 stage-4 extracts), templates, scripts, tests, hooks, MCP server |
 | Last verified | 2026-06-08 (#523 — framework-component counts re-verified; operator stats above per #501 2026-05-24) |
@@ -233,7 +233,7 @@ Every tier scans for these at increasing depth:
 
 ## Enforcement Layer
 
-SST3 does not rely on agents remembering to follow standards. Compliance is enforced through 16 pre-commit hooks that run on every commit:
+SST3 does not rely on agents remembering to follow standards. Compliance is enforced through 15 pre-commit hooks that run on every commit:
 
 | Hook | What It Enforces |
 |------|-----------------|
@@ -328,7 +328,7 @@ pre-commit install
 ### Add Quality Gates
 
 1. Copy [`.pre-commit-config.yaml`](.pre-commit-config.yaml) and the `scripts/` directory
-2. Run `pre-commit install` to activate the 16 enforcement hooks
+2. Run `pre-commit install` to activate the 15 enforcement hooks
 3. Use the [`ralph/`](ralph/) review checklists for post-implementation review
 
 ### Add AI Governance
@@ -409,7 +409,7 @@ Want a domain-specific skill (marketing, HR, finance, R&D, etc.) that plugs into
 | `templates/` | 6 templates | Issue creation, review, handover, config propagation |
 | `reference/` | tool-selection, lane-selection, building-skills, failed-experiments, quality-metrics + research guides | Self-healing, tool selection, quality validation |
 | `ralph/` | 9 files | Review checklists (Sonnet/Opus, plus the plugin's surface checklist) + plugin config |
-| `scripts/` | 80 scripts (35 Python + 45 bash incl. 40 wrapper-lane sst3-*.sh) | Enforcement hooks, automation, code-awareness wrapper-lane |
+| `scripts/` | 80 scripts (34 Python + 46 bash incl. 40 wrapper-lane sst3-*.sh) | Enforcement hooks, automation, code-awareness wrapper-lane |
 | `tests/` | 14 test files + regression suite runner | Regression testing across 8 quality dimensions |
 | `mcp-servers/` | Custom MCP server | Evidence-enforced GitHub checkbox operations |
 | `claude/` | Statusline + commands (Leader, SST3-solo) + 9 PreToolUse/session hooks | Claude Code customisation, runtime safety guards, session bootstrap |

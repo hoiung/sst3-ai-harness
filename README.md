@@ -357,7 +357,7 @@ The review loop dispatches two agent types: [`claude/agents/ralph-review.md`](cl
 The runtime hooks live in [`claude/hooks/`](claude/hooks/) and [`claude/settings.json`](claude/settings.json) wires seven of them. To switch them on, copy every file in `claude/hooks/` (the `_lib-*` helpers too) to `~/.claude/hooks/`, keep them executable, and merge the `hooks` block of `claude/settings.json` into your own `~/.claude/settings.json`. The wiring points at `$HOME/.claude/hooks/`, so the hooks do nothing until they are copied there. They need `jq`, `git` and `python3` on the `PATH`. What each wired hook does:
 
 - `sst3-destructive-op-guard.sh` (before a Bash command): blocks a forced push, a hard reset, a history rewrite and a recursive delete of a home or root path.
-- `sst3-branch-guard.sh` (before a Bash command): warns when a command switches branch or creates a branch that is not `solo/*`. Set `SST3_BRANCH_GUARD_MODE=DENY` to block instead.
+- `sst3-branch-guard.sh` (before a Bash command): blocks a branch switch, or a create that is not `solo/*`, in a repository under `SST3_GUARD_REPOS_ROOT` (default `~/DevProjects`; with no such folder, in every repository) or a worktree of one, and allows it elsewhere. `SST3_BRANCH_GUARD_MODE=WARN` makes it advisory; `=DENY` blocks everywhere.
 - `sst3-canonical-sync-guard.sh` (before a Bash command): warns when a build or restart runs in a clone that is behind its `origin`.
 - `sst3-session-context-injector.sh` (session start, resume and after a compact): puts the mandatory-reading checklist back in context.
 - `sst3-subagent-result-parser.sh` (when a subagent stops, and after an Agent call): sends a reviewer back once if its answer has no `## RESULT` block, and hands the fix-cycle count to the main agent.

@@ -190,11 +190,9 @@ python ../cleanup-temp.py (current directory)
 **Used by**: check-size-limits.py, pre-commit hooks
 **Maintenance**: Update limits only in sst3_limits.py
 
-**Key values**:
-- SST3_TOTAL_TARGET: 130,000 tokens (see `sst3_limits.py` for current values)
-- SST3_TOTAL_CAP: 150,000 tokens (see `sst3_limits.py` for current values)
+**Key values** (the figures live in `sst3_limits.py`):
+- SST3_TOTAL_CAP and each folder cap: the canon total measured after #590's trim, with no headroom; SST3_TOTAL_TARGET equals the cap. `check-size-limits.py` exits 1 when a total is over its cap, on every commit; raise a cap in the same commit as the growth.
 - CLAUDE.md: 500 lines (not tokens)
-- Individual file caps: 2,000-4,000 tokens each
 
 ---
 

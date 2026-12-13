@@ -23,6 +23,7 @@
 - **AP #18 Sample Invocation Validates Workflow** (`standards/stage-4/ap18-workflow-tier.md`): for a change to a multi-step pipeline, orchestration, CLI wiring or cross-module argument passing, run the real entry point on a small real input (the repo's recipe: `reference/ap18-workflow-tier-reference.md`) BEFORE closing.
 - **Rendered pages are pictured and read** (canonical: STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3): a change a person sees rendered is not done until every touched page is pictured at each declared viewport, a moving page also by its film sheets and reduced-motion still (`shoot.py --film`), and each picture Read; the `sst3-page-review` hook enforces it.
 - **Test only what the change touches** (operator rule 2026-11-15; canonical: STANDARDS.md "Which tests get built, and which get run"): at every gate run and wait on only the tests that cover the files the change touches. Before a test run or push of over 5 minutes, say what will run, how long, and how much of it covers the change.
+- **Other live sessions** (operator rule 2026-12-13; canonical: STANDARDS.md "Other live sessions"): when your work touches another live session's work, or you add or update a general tool or harness it can use, tell that session (`SendMessage`) the same turn, and answer what it sends.
 
 **STOP if**: No GitHub Issue exists. Create Issue using `templates/issue-template.md`.
 

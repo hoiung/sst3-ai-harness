@@ -4,11 +4,16 @@ Pre-commit gate on the SST3 size limits (#590 AC 4.7).
 Measures the canon's token totals against the caps in sst3_limits.py and exits 1 when
 any total is over its cap (> cap: a tree at its cap passes). The caps are the post-trim
 totals with no headroom, so growth needs a cap edit in the same commit (sst3_limits.py).
+The canon is the .md files git tracks, a staged new file included; an untracked or ignored
+.md (pytest's cache README, a scratch note) is not counted. Outside a git work tree every
+.md on disk is measured, with a warning on stderr.
 """
 
+import os
+import subprocess
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple, Optional
+from typing import Dict, List, Set, Tuple, Optional
 import json
 
 # Import shared configuration
@@ -38,6 +43,42 @@ def _read_md(path: Path) -> str:
         content = ""
     _FILE_CONTENT_CACHE[path] = content
     return content
+
+_TRACKED_MD_CACHE: Dict[Path, Optional[Set[Path]]] = {}
+
+
+def _tracked_md(base_path: Path) -> Optional[Set[Path]]:
+    """The .md files git tracks under base_path (a staged new file included), or None when
+    base_path is in no git work tree.
+
+    The caps are set on the canon that gets committed, so an untracked or ignored .md on
+    disk (pytest's .pytest_cache/README.md, a scratch note) is not part of a total. Where
+    git cannot answer, every .md on disk is measured: that can only count more, never less.
+    """
+    if base_path in _TRACKED_MD_CACHE:
+        return _TRACKED_MD_CACHE[base_path]
+    # A git hook exports GIT_DIR and friends; each overrides `-C` (AP #31).
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY")}
+    tracked: Optional[Set[Path]] = None
+    try:
+        out = subprocess.run(["git", "-C", str(base_path), "ls-files", "-z", "--", "*.md"],  # sst3-sec: justified: list argv, no shell; base_path is the cwd
+                             capture_output=True, text=True, timeout=60, env=env)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        reason = f"{type(exc).__name__}: {exc}"
+    else:
+        reason = out.stderr.strip() or f"git ls-files exit {out.returncode}"
+        if out.returncode == 0:
+            tracked = {base_path / name for name in out.stdout.split("\0") if name}
+    if tracked is None:
+        print(
+            f"[WARN] check-size-limits: git lists no tracked files for {base_path} "
+            f"({reason}); measuring every .md on disk",
+            file=sys.stderr,
+        )
+    _TRACKED_MD_CACHE[base_path] = tracked
+    return tracked
+
 
 # Warning thresholds (percentage of cap)
 THRESHOLDS = {
@@ -125,7 +166,10 @@ def check_component_sizes(base_path: Path) -> List[Dict]:
             component_path = base_path / component.lstrip('.')
         if component_path.exists():
             total_tokens = 0
+            tracked = _tracked_md(base_path)
             for md_file in component_path.glob('*.md'):
+                if tracked is not None and md_file not in tracked:
+                    continue
                 # Skip CLAUDE_TEMPLATE.md (template for other repos, not SST3 workflow)
                 if md_file.name == 'CLAUDE_TEMPLATE.md':
                     continue
@@ -157,7 +201,11 @@ def check_total_size(base_path: Path) -> Dict:
     total_tokens = 0
     file_count = 0
 
+    tracked = _tracked_md(base_path)
     for md_file in sst3_path.rglob('*.md'):
+        if tracked is not None and md_file not in tracked:
+            continue
+
         # Skip CLAUDE_TEMPLATE.md (template for other repos, not SST3 workflow)
         if md_file.name == 'CLAUDE_TEMPLATE.md':
             continue

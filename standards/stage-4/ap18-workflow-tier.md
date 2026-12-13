@@ -26,16 +26,17 @@ For any change that touches pipeline / backtest / SL1 / SL2 / orchestration / CL
 - Multi-module function-arg propagation chains (>1 hop from CLI to DB write)
 - Any change where a `**kwargs`-accepting mock could silently hide the regression
 - Any `../../scripts/sst3-*.sh` wrapper change
-- **Idempotency re-run paths**: for changes claiming idempotency or feature-detect logic (e.g. "if X already configured: skip" branches), the sample MUST cover BOTH first-install AND re-run-with-feature-already-present paths.
-- **Documentation cross-reference resolution**: for infrastructure-shape work (homelab bootstrap, runbook scripts, multi-node setup), a Stage 5 swarm angle MUST confirm every script-path / URL / file-reference / cross-link in the Issue's docs resolves (`ls`/`grep -F` exit 0, `curl -fsI` 2xx).
+- Any persistent-state write
+- **Idempotency re-run paths**: for changes claiming idempotency or feature-detect logic (e.g. "if X already configured: skip" branches), the sample covers BOTH first-install AND re-run-with-feature-already-present paths.
+- **Documentation cross-reference resolution**: for infrastructure-shape work (homelab bootstrap, runbook scripts, multi-node setup), a Stage 5 swarm angle confirms every script-path / URL / file-reference / cross-link in the Issue's docs resolves (`ls`/`grep -F` exit 0, `curl -fsI` 2xx).
 - **Every-return-path wiring**: for cache-read or guard-helper ("check state and return early") additions, Stage 4 must confirm every `return` in the guarded function (`grep -n return`) emits the new instrumentation/cache-write or is documented exempt with rationale.
 
 <!-- stages: 4 -->
-### How to apply (MANDATORY in Stage 4 Verification Loop)
-1. Run real-CLI sample invocation on a small liquid basket (8 tickers typical) exercising the full pipeline end-to-end.
-2. Verify row counts land in DB, contamination audit passes, downstream consumers succeed.
+### How to apply (required in Stage 4 Verification Loop)
+1. Run real-CLI sample invocation on a small liquid basket (8 tickers typical) exercising the full pipeline end-to-end. For an `sst3-*.sh` wrapper change, run it on ≥3 repo shapes (auto_pb / voice-doc-repo / dotfiles) plus a raw-tool counter-query and compare recall (wrapper-vs-raw delta within tolerance).
+2. Verify row counts land in DB, contamination audit passes, downstream consumers succeed (exit 0 alone is not proof).
 3. Smoke first (cheap, fast). If smoke passes → STILL run the sample. Exit gate = sample succeeds.
-4. Assertions MUST verify arg propagation explicitly (`mock.call_args.kwargs["window_start"] == expected`), NOT rely on `**kwargs` swallowing.
+4. Assertions verify arg propagation explicitly (`mock.call_args.kwargs["window_start"] == expected`), NOT rely on `**kwargs` swallowing.
 5. Add a Stage 5 integration test covering the sample path when the change introduces cross-module signatures or CLI flags.
 
 **Do / Don't**:

@@ -4,7 +4,7 @@
 # Detects assertions that CANNOT fail and allowlist entries whose reason covers
 # more occurrences than it plausibly describes — the two defect classes measured
 # on Issue #3 that cost LLM reviewer rounds to find by reading.
-# Runs BEFORE Ralph Tier 1 dispatch (Leader.md Stage-4 step 6.5); its findings
+# Runs BEFORE the Ralph Sonnet tier is dispatched (Leader.md Stage-4 step 6.5); its findings
 # are fixed before any reviewer is spawned.
 #
 # Usage:   sst3-test-vacuity.sh [--count-in <doc> [--threshold N]] [--paths-from f] [file.py ...]
@@ -89,7 +89,7 @@
 #          STDERR — always emits the sentinel:
 #                   "sst3-test-vacuity: scanned <N> file(s), <M> finding(s)"
 # Exit:    0 = ran clean over >=1 scanned file, 1 = findings (this wrapper is a
-#          GATE, not a triage reporter — AC 4.1/4.3 wire it pre-Tier-1, so
+#          GATE, not a triage reporter — AC 4.1/4.3 wire it pre-Sonnet, so
 #          findings block), 2 = could-not-look (engine crashed / unparseable
 #          file / UNSUPPORTED LANGUAGE (TypeScript/JavaScript tests, above) /
 #          USAGE ERROR on bad arguments / NOTHING SCANNED — a run that

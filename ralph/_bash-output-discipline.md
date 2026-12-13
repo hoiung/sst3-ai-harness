@@ -1,6 +1,6 @@
 # Ralph Review — Shared Bash Output Discipline Block (#498 Cut #10 / #406 F4.9)
 
-> Canonical block for the Bash Output Discipline checkbox that haiku/sonnet/opus all need verbatim. Each tier file points here instead of duplicating the text.
+> Canonical block for the Bash Output Discipline checkbox that the Sonnet and Opus checklists both need verbatim. Each tier file points here instead of duplicating the text.
 
 ## Checkbox
 

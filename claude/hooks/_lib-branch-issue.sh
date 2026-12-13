@@ -13,7 +13,7 @@
 #                                 string when not in a git repo, no branch, or the
 #                                 branch doesn't match the convention.
 #
-# Sourced by: sst3-session-context-injector.sh, sst3-stage-order-gate.sh,
+# Sourced by: sst3-session-context-injector.sh,
 #             sst3-stash-guard.sh (#528 Stage-5 dedup), sst3-ralph-restart-counter.sh
 #             (#568). Re-derive before relying on this list:
 #             grep -l '_lib-branch-issue.sh"' claude/hooks/*.sh
@@ -34,8 +34,7 @@ derive_issue_num_from_branch() {
   # Optional $1 = an explicit branch string (e.g. a stash's "WIP on <branch>"
   # origin branch, which is NOT the current HEAD); with no arg, derive from the
   # current HEAD. (#528 Stage-5 dedup: generalised so the stash-guard can extract
-  # from a non-HEAD stash branch and the stage-order-gate can drop its duplicated
-  # local regex — the load-bearing solo-branch pattern lives in exactly one place.)
+  # from a non-HEAD stash branch — the load-bearing solo-branch pattern lives in exactly one place.)
   if [[ $# -ge 1 ]]; then
     branch="$1"
   else

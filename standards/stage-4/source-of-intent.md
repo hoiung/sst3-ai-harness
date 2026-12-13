@@ -38,7 +38,4 @@ building a feature that enforces them, find that confirmation.
 <!-- stages: 4 -->
 ## State-machine / persistence-schema companion rule (STANDARDS.md "Code Quality")
 
-Any PR shipping state-machine / crash-recovery / idempotency / atomicity logic MUST include a
-state-diagram-as-comment enumerating all reachable states and valid transitions in the same commit.
-Schema fields representing 3+ states MUST be string enums at design time — never a bool-with-a-magic-
-third-state. (Canonical rule: STANDARDS.md "Code Quality".)
+The rule lives in STANDARDS.md "Code Quality" → DO ("State-machine & persistence-schema rule").

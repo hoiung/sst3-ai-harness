@@ -6,15 +6,16 @@ Two coupled invariants that fire AT WRITE TIME (not after first incident).
 <!-- stages: 4 -->
 ## Observability invariants (AP #12)
 
-Every new component MUST land with:
-1. **Structured logs** — every external call site emits a structured JSON line. Fields include the operation, the input shape (NOT the full input — PII risk), the result class (success / known-failure / unknown-failure), and the wall-clock duration.
-2. **Metrics** — counters for invocation count + error class; gauges for queue depth / cache size; histograms for duration percentiles. Wired into the runtime metrics export (Prometheus / OpenTelemetry / Postgres-backed counters — per repo).
-3. **Audit trail** — every state mutation (DB write / file write / external API call) writes one append-only row to an audit log. The audit log is separate from operational logs; it survives log rotation. <!-- c4:T19 --> A step with an external side effect (e.g. a publish or an API write) records the attempt before the effect and checks the live platform after any interrupt before retrying.
+Land every new component with the rules of STANDARDS.md "Observability — No Code Without Logs, Metrics, and Audit Trails". At write time also:
+
+1. A log line carries the operation, the input shape (NOT the full input — PII risk) and the result class (success / known-failure / unknown-failure).
+2. Metrics are wired into the runtime metrics export (Prometheus / OpenTelemetry / Postgres-backed counters — per repo), with durations as histograms (percentiles) and cache size as a gauge.
+3. The audit log is separate from operational logs; it survives log rotation. <!-- c4:T19 --> A step with an external side effect (e.g. a publish or an API write) records the attempt before the effect and checks the live platform after any interrupt before retrying.
 
 <!-- stages: 4 -->
 ## Fail-Fast invariants
 
-- Error loudly. NO silent fallbacks. NO `try: ... except Exception: pass`.
+- The rule: STANDARDS.md "Fail Fast, No Silent Fallbacks". At write time also:
 - Every `except` clause names the exception class. Bare `except:` is forbidden.
 - On error: log structured, emit metric, re-raise unless the function's contract is to swallow (and then the swallow is documented inline with WHY).
 - Retry logic is explicit (jittered backoff, max attempts) and the final failure surface is loud.

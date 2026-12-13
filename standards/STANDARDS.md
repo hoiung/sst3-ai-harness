@@ -45,13 +45,13 @@
 
 **JBGE** (Just Barely Good Enough): Document only what prevents problems.
 
-**Discoverability Requirement** (Issue #119): All SST3 files MUST be discoverable from CLAUDE.md in EVERY repo.
+**Discoverability Requirement** (Issue #119): Keep every SST3 file discoverable from CLAUDE.md in EVERY repo.
 - **Chain**: CLAUDE.md → STANDARDS.md / WORKFLOW.md, or a stage's canon via `load-stage-rules.sh`
 - **Validation**: the reviewer, at Gate 3 (user-review-checklist §6)
 - **Exception**: CLAUDE_TEMPLATE.md (template), .sst3-local/ (project-specific)
 - **Enforcement**: an unreachable file is a Gate-3 finding; no script gates this (#577)
 
-**Don't Explain Claude to Claude** (Issue #119): Document YOUR rules/decisions/patterns. Not model capabilities or standard practices. ✓ "Ralph Tier 1 uses haiku for surface checks" ✗ "Haiku is fast"
+**Don't Explain Claude to Claude** (Issue #119): Document YOUR rules/decisions/patterns. Not model capabilities or standard practices. ✓ "Ralph runs a preflight script, then Sonnet, then Opus" ✗ "Haiku is fast"
 
 **LMCE** (Lean, Mean, Clean, Effective): JBGE defines *what* to keep; LMCE defines *how* to deliver it.
 - **Lean**: Remove if removable without breaking. Keep only if ROI > 1x — EXCEPT rules guarding irreversible-impact actions (public-repo privacy leak, force-push to main, branch/data deletion, secret exposure, voice contamination). These are kept by **impact-ROI not count-ROI**; cite the rule + the incident, never delete. Sections in this regime carry an `<!-- impact-roi-carve-out -->` HTML comment marker (Cut #5, AC 1.10/1.11).
@@ -77,7 +77,7 @@ See: `ANTI-PATTERNS.md` for top 5 recurring problems (Issue #79)
 
 **Remove from AI-to-AI**: tutorials, "Purpose" sections, motivational language, teaching examples.
 
-**Always Keep**: checklists `[ ]`, commands, decision thresholds, MANDATORY/CRITICAL/NEVER tags, file paths, issue refs, tables, DO/DON'T, pattern→fix pairs, If X→do Y recovery steps.
+**Always Keep**: checklists `[ ]`, commands, decision thresholds, these tags on boundary lines only (destructive operations, privacy, branch safety, approvals, the operator's own stop words), file paths, issue refs, tables, DO/DON'T, pattern→fix pairs, If X→do Y recovery steps.
 
 **Compression, not deletion** (Issue #124): preserve all functional content.
 
@@ -134,7 +134,7 @@ See: `../workflow/WORKFLOW.md` (Stage 1 — Research) for detailed library resea
 2. **No destination doc, but topic deserves one?** Create `docs/<area>.md` with the new content; add a single one-line pointer in CLAUDE.md.
 3. **Genuinely belongs in CLAUDE.md?** (per-session reminder, mandatory-reading list addition, boundary marker rule, branch-safety invariant.) Append, but keep it to the minimum that survives compression — link out to `docs/` for detail.
 
-**MUST NOT**:
+**Do not**:
 - Append 1-3k of WHY-prose to `## Project-Specific Notes` "because it's project context" — that's how the 58k bloat happened.
 - Duplicate content between CLAUDE.md and `docs/<area>.md` (canonical lives in one place; the other carries the pointer).
 - Use CLAUDE.md as a changelog ("decision: X, after Y") — git history + Issue body are the audit surface; CLAUDE.md is the session-load surface.
@@ -169,7 +169,7 @@ See: ../workflow/WORKFLOW.md (Stage 1 — Research) for research-specific critic
 
 **Rules**:
 1. **User asserts → grep source immediately**, with multiple synonyms and partial-figure variants. Don't grep just `676K`; grep `676|redhill|3fp|digital realty`.
-1b. **Handover claim → grep source immediately** (Theme 1, #477): same discipline applies to claims sourced from prior-research handovers, post-compact recovery summaries, or memory entries — not just user assertions. When entering a session with a handover that names file:lines / counts / table sizes / function-existence assertions, the main agent extracts 3-5 headline claims and verifies each via raw-grep / direct read BEFORE dispatching the Stage 1 swarm. Document drift in the research file as "handover claim X corrected from Y to Z before swarm dispatch". Memory ≠ source of truth; a handover is a starting hypothesis, not a frozen contract. Cross-reference: Leader.md Stage 1 step 1a.5 (PRE-SWARM SOURCE-VERIFICATION GATE for handover claims); ANTI-PATTERNS.md AP #14d (Scope-gap blindness — Stage 1 research specific).
+1b. **Handover claim → grep source immediately** (Theme 1, #477): same discipline applies to claims sourced from prior-research handovers, post-compact recovery summaries, or memory entries — not just user assertions. When entering a session with a handover that names file:lines / counts / table sizes / function-existence assertions, the main agent extracts 3-5 headline claims and verifies each via raw-grep / direct read BEFORE dispatching the Stage 1 swarm. Document drift in the research file as "handover claim X corrected from Y to Z before swarm dispatch". Memory ≠ source of truth; a handover is a starting hypothesis, not a frozen contract. Cross-reference: `stage-1/research-swarm-procedure.md` step 1a.5 (PRE-SWARM SOURCE-VERIFICATION GATE for handover claims); ANTI-PATTERNS.md AP #14d (Scope-gap blindness — Stage 1 research specific).
 2. **Never say "you're right" before checking**. Verification is the response, not validation.
 3. **Never debate or push back** based on a subagent's earlier finding. The subagent could have missed it.
 4. **Trust structured data** (tables, PO lists, project enumerations) over narrative paraphrases or subagent summaries.
@@ -210,7 +210,7 @@ See: ../workflow/WORKFLOW.md (Stage 1 — Research) for research-specific critic
 - ❌ "average of $1.25M" when source says "up to $1.25M"
 - ❌ Repeating a number from another document without verifying it is still accurate
 
-**Enforcement**: Ralph Review Tier 2 (Sonnet) — Evidence Quality section. User Review Checklist — Gap Analysis section.
+**Enforcement**: Ralph Review Sonnet tier — Evidence Quality section. User Review Checklist — Gap Analysis section.
 
 <!-- stages: 1 -->
 ### Research Must Be Applied Collectively, Never Singularly
@@ -231,36 +231,35 @@ See: ../workflow/WORKFLOW.md (Stage 1 — Research) for research-specific critic
 <!-- stages: 1,2,3,4,5 -->
 ### Subagent Orchestration Discipline
 
-**Principle**: Use MANY subagents in LAYERS, cross-checking from different angles. Verify every finding against source. Document proof method inline.
+**Principle**: Use subagents for big, independent pieces of work and brief each one precisely; do work you can finish in a handful of tool calls yourself. A second pass from a different angle than the first stays. The main agent checks every finding against source before acting, and records how each claim was proved.
 
 **Scope gate (read FIRST — this whole discipline is for SUBSTANTIVE work only)**: a swarm governs audits, migrations, cross-repo reviews — work that genuinely spans many files/claims. A **trivial, yes/no, single-file, or single-fact question is NOT swarm work**: answer it directly with one `grep` / read / `git` command, SOLO. Before launching ANY swarm or Workflow, ask "could one command answer this?" — if yes, just run it. Over-swarming a trivial lookup burns the operator's tokens for ZERO added correctness and reads as not thinking (dotfiles#534: 6 agents fired at a one-line yes/no about a single artifact — a single `grep` answered it; operator emphatic). "Ultracode" / "be thorough" raises the bar on substantive work; it does NOT license swarming trivial questions. Match agent count to the QUESTION, not to a standing default. <!-- c4:T60 --> On Issue work, a Scope-gate skip rationale is written into the Issue body (one line: the skipped swarm or stage, and why one command answered it), not only the feedback file.
 
 **Rules**:
-1. **Subagent count is dynamic**: cover every directory, file, and claim category line-by-line. NEVER 2-3 as default. Size to work (e.g. 12 categories → ≥12 subagents, 20 files → 4-5 subagents). Stinginess produces shallow skims.
+1. **Size the swarm to the work**: one subagent per big, independent piece (an angle, a directory, a file set, a claim category); a check a handful of tool calls finishes stays with the main agent. Each subagent gets a precise brief: the goal, what is already ruled out, the files to read, the RESULT block.
 2. **Layered cross-checking**: dispatch a second wave of subagents from a DIFFERENT angle to verify the first wave. Layer 1 = "find the violations". Layer 2 = "verify each violation isn't a false positive". Layer 3 (if applying changes) = "verify the proposed fix doesn't break anything else".
 3. **Different angles per layer**: layer 2 must NOT use the same prompt or framing as layer 1. Different lens = different blind spots = real cross-check.
 4. **Main agent verifies, never assumes**: every subagent finding is read against source by the main agent before being acted on. The swarm recommends; the main agent verifies; the source decides.
 5. **Factually provable AND documented**: every claim/figure/decision must be provable AND the proof method (file:line, command, query, source-doc reference) must be documented inline so future audits can re-verify it without re-deriving from scratch.
 6. **Prevent false-positive flagging by design**: when a section is intentional architectural design (defence-in-depth, intentional duplication, specialised verbosity), document it inline so future audits skip it.
-7. **No stingy exceptions — WITHIN substantive work only**: once the scope gate confirms a task IS substantive, "to save time" / "to save tokens" are NOT valid reasons to under-cover its real angles — size to the angles. This does NOT invert the scope gate: a genuinely trivial / yes-no / single-fact question is answered SOLO with one command, never swarmed. The rule is "don't skimp on a real audit", not "swarm everything"; match scale to the QUESTION.
-8. **Orchestrator MUST embed wrapper-lane caveats in subagent prompts, not just in the RESULT schema**. When dispatching a subagent that may invoke wrapper-lane queries, the orchestrator's prompt MUST explicitly name the known caveats: (a) `mcp_graph_available: yes|no` as first RESULT line (AP #19; under wrapper-lane this is always `no` per Issue #445); (b) `search` is keyword-only — there are no embeddings; verify with synonym sweep before any "no match" conclusion; (c) current `last_updated` (repo HEAD time, not query freshness — wrapper-lane is stateless); (d) inner-engine availability (exit 127 = ast-grep / ripgrep / jq missing). The RESULT schema is a receipt check — the prompt-embedded reminders are the primary trigger. Author-time drift (orchestrator writes the rule but forgets to embed it in dispatched prompts) is the documented failure mode (round-5 S1 + N45 — 2× corroboration).
+7. **Orchestrator embeds wrapper-lane caveats in subagent prompts, not just in the RESULT schema**. When dispatching a subagent that may invoke wrapper-lane queries, the orchestrator's prompt explicitly names the known caveats: (a) `search` is keyword-only — there are no embeddings; verify with synonym sweep before any "no match" conclusion; (b) inner-engine availability (exit 127 = ast-grep / ripgrep / jq missing). The RESULT schema is a receipt check — the prompt-embedded reminders are the primary trigger. Author-time drift (orchestrator writes the rule but forgets to embed it in dispatched prompts) is the documented failure mode (round-5 S1 + N45 — 2× corroboration).
 
 **Procedural minimum** for any audit-driven change to a multi-source artefact:
-1. Layer 1 swarm (sized to cover every angle of the audit): identify violations
-2. Layer 2 swarm (sized to verify every layer-1 finding): false-positive sweep — verify each violation isn't documented architectural design
+1. First pass (one subagent per big, independent angle of the audit): identify violations
+2. Second pass, from a different angle: false-positive sweep — verify each violation isn't documented architectural design
 3. Main agent: read source for every confirmed violation before applying any edit
 4. Apply edits with inline proof-method comments where helpful
-5. Layer 3 swarm (3-5 subagents): verify applied edits didn't break cross-references or surface new violations
+5. Last pass (sized like the first): verify applied edits didn't break cross-references or surface new violations
 
 **See ANTI-PATTERNS.md #14** for the no-discipline failure modes.
 
 #### Default Dispatch Mechanism — the Workflow tool (#514)
 
-**Rule**: the dynamic **Workflow tool** is the DEFAULT dispatch mechanism for every `/Leader` parallel swarm (Stage 1 research, Stage 2 draft-check, Stage 3 sanity-check, Stage 5 post-implementation audit). Author the swarm inline and run it via the Workflow tool; do NOT hand-dispatch Agent/Task subagents for these swarms. Plain Agent/Task dispatch is retained ONLY as a documented fallback for a trivial single-angle check (one reader, no cross-check layer). This supersedes #507's optional/`ultracode`-gated framing: "optional" had no reliable trigger — the imperative "Launch parallel subagents" overrode the soft "MAY", so the feature never fired even when explicitly directed. Ralph Review tiers (sequential Haiku→Sonnet→Opus, each reviewing the whole diff once) and the AP #20 "Layer 1/2/3" checkbox-MCP enforcement gates are NOT swarms — they stay Agent/Task and are NOT converted. The Ralph escalation is not a Workflow and not a tier: it is ONE `ralph-fixer` Agent dispatch (Fable, high effort) that fires on the third production fault, writes the fix, and is followed by one Sonnet fix check (`stage-4/ralph-review.md`).
+**Rule**: the dynamic **Workflow tool** is the DEFAULT dispatch mechanism for every `/Leader` parallel swarm (Stage 1 research, Stage 2 draft-check, Stage 3 sanity-check, Stage 5 post-implementation audit). Author the swarm inline and run it via the Workflow tool; do NOT hand-dispatch Agent/Task subagents for these swarms. Plain Agent/Task dispatch is retained ONLY as a documented fallback for a trivial single-angle check (one reader, no cross-check layer). This supersedes #507's optional/`ultracode`-gated framing: "optional" had no reliable trigger — the imperative "Launch parallel subagents" overrode the soft "MAY", so the feature never fired even when explicitly directed. Ralph Review tiers (sequential Sonnet→Opus, each reviewing the whole diff once) and the AP #20 checkbox-MCP gates (Layer 1, the phase-boundary tick, and Layer 3, the Gate 1 check) are NOT swarms — they stay Agent/Task and are NOT converted. The Ralph escalation is not a Workflow and not a tier: it is ONE `ralph-fixer` Agent dispatch on the third production fault (`stage-4/ralph-review.md` "Escalation: one Fable fix").
 
-**Monitoring (AP #16)**: a backgrounded Workflow run is launched-not-done. The orchestrator MUST **monitor** the Workflow end-to-end: launch → await the completion notification (or poll its status) → read the run output → verify every finding against source (AP #14) before acting. A `wf_…` run id is recorded in the stage checkpoint as the audit trail. "Started" is never "complete". <!-- c4:T15 --> Workflow legs write to script-named paths, never leg-chosen ones. Narrative legs return free text ending in a fenced RESULT block or, if schema'd, cap string fields at 1,200+ chars. Never put `head`/`tail` between a writer and a load-bearing exit code (use `PIPESTATUS` or a full-output file; the Bash Output Budgets `tail -n 100` is for logs, not gating); gate chained commands (`set -e` or per-step exit checks). A pausable run saves each leg's result to a file and ends with a continuation script over them; never edit one prompt of a concurrent fan-out and resume (later legs re-run live). Syntax-check the script or run a 1-agent smoke leg before full dispatch.
+**Monitoring (AP #16)**: a backgrounded Workflow run is launched-not-done. The orchestrator **monitors** the Workflow end-to-end: launch → await the completion notification (or poll its status) → read the run output → verify every finding against source (AP #14) before acting. A `wf_…` run id is recorded in the stage checkpoint as the audit trail. "Started" is never "complete". <!-- c4:T15 --> Workflow legs write to script-named paths, never leg-chosen ones. Narrative legs return free text ending in a fenced RESULT block or, if schema'd, cap string fields at 1,200+ chars. Never put `head`/`tail` between a writer and a load-bearing exit code (use `PIPESTATUS` or a full-output file; the Bash Output Budgets `tail -n 100` is for logs, not gating); gate chained commands (`set -e` or per-step exit checks). A pausable run saves each leg's result to a file and ends with a continuation script over them; never edit one prompt of a concurrent fan-out and resume (later legs re-run live). Syntax-check the script or run a 1-agent smoke leg before full dispatch.
 
-**Scope-scaling (no runaway)**: making the Workflow tool the default for four stages does NOT relax AP #14 scope-scaling — swarm size **matches coverage** (one subtask per real angle / directory / claim-cluster), neither a fixed cap nor unbounded. The Workflow auto-scales DOWN for tiny jobs (a Stage-2 draft-check needs few subtasks) and UP for large audits, always governed by AP #14 "no stingy, no runaway". **Kill/timeout seam for a frozen background Workflow** (freeze-detection parity with a hung subprocess): a backgrounded Workflow run surfaces a task-id + a `wf_…` run id. Monitor it per AP #16 — await the completion notification (the harness re-invokes you when it finishes) or watch `/workflows` / read the run's task-output file. If a run exceeds its expected wall-clock with NO completion notification AND `/workflows` (or the output file) shows no forward progress, treat it as frozen: stop it with `TaskStop <task-id>`, then re-author with a smaller fan-out (fewer concurrent subtasks) or split the swarm into sequential batches and re-run. Do NOT leave a frozen run unbounded — an un-monitored background Workflow is the AP #16 fire-and-forget failure mode. (Wall-clock baseline: a typical /Leader audit swarm completes in minutes; a run with no notification well past that, and no `/workflows` progress, is the kill trigger.)
+**Scope-scaling**: swarm size matches the work (one subtask per big, independent angle / directory / claim-cluster), neither a fixed count nor unbounded: a small job, such as a Stage-2 draft-check, gets few subtasks; a large audit gets more (rule 1 above). **Kill/timeout seam for a frozen background Workflow** (freeze-detection parity with a hung subprocess): a backgrounded Workflow run surfaces a task-id + a `wf_…` run id. Monitor it per AP #16 — await the completion notification (the harness re-invokes you when it finishes) or watch `/workflows` / read the run's task-output file. If a run exceeds its expected wall-clock with NO completion notification AND `/workflows` (or the output file) shows no forward progress, treat it as frozen: stop it with `TaskStop <task-id>`, then re-author with a smaller fan-out (fewer concurrent subtasks) or split the swarm into sequential batches and re-run. Do NOT leave a frozen run unbounded — an un-monitored background Workflow is the AP #16 fire-and-forget failure mode. (Wall-clock baseline: a typical /Leader audit swarm completes in minutes; a run with no notification well past that, and no `/workflows` progress, is the kill trigger.)
 
 <!-- stages: 1,3,5 -->
 #### Default Tier Assignment per Swarm Role
@@ -273,9 +272,9 @@ See: ../workflow/WORKFLOW.md (Stage 1 — Research) for research-specific critic
 | Coverage / synthesis | `sonnet` (default for Layer-1 legs) | Stage-1 angles, Stage-2 draft-check, scope-vs-audit, wiring, dangling-pointer, goal-alignment |
 | Adversarial / quality-critical | `opus` | AP #14 Layer-2 cross-check, raw-tools-only, voice-canonical comprehensive-walk, §3-deferral re-litigation, contract/TOCTOU |
 
-**Economics note**: subagents share NO prompt cache — each builds its own prefix from zero (5-min TTL). Uncached-prefix × fan-out is the dominant token cost, NOT reasoning depth. Model tier is the only cost lever the Workflow tool exposes (no effort knob); two adjacent levers are fan-out (AP #14) and per-leg prefix size (a tight scope snippet + ≤5 files shrinks each leg). <!-- c4:T51 --> A swarm cost estimate prices each leg per model tier and per duty delta at its measured cost, never one blended per-agent average, which under-counts the Opus and long-duty legs.
+**Economics note**: subagents share NO prompt cache — each builds its own prefix from zero (5-min TTL). Uncached-prefix × fan-out is the dominant token cost, NOT reasoning depth. The Workflow tool exposes two per-agent cost levers: model tier and reasoning effort (`agent(prompt, {effort: 'low'|'medium'|'high'|'xhigh'|'max'})`; omit it to inherit the session's effort); two adjacent levers are fan-out (AP #14) and per-leg prefix size (a tight scope snippet + ≤5 files shrinks each leg). <!-- c4:T51 --> A swarm cost estimate prices each leg per model tier and per duty delta at its measured cost, never one blended per-agent average, which under-counts the Opus and long-duty legs.
 
-**HARD invariant**: cost-optimisation MUST NEVER tier the verification legs (Layer-2 adversarial / AP #14 cross-check) below Opus. Tiering down a Layer-1 coverage leg is fine; tiering down the cross-check that catches the coverage leg's blind spots defeats the layering.
+**HARD invariant**: cost-optimisation never tiers the verification legs (Layer-2 adversarial / AP #14 cross-check) below Opus. Tiering down a Layer-1 coverage leg is fine; tiering down the cross-check that catches the coverage leg's blind spots defeats the layering.
 
 **Design principle**: start deterministic — a static role→tier map via `agent({model})` + this table. Do NOT build adaptive / budget-aware tiering in v1; ship the deterministic table first.
 
@@ -286,7 +285,7 @@ See: ../workflow/WORKFLOW.md (Stage 1 — Research) for research-specific critic
 
 **Principle**: Layer-1 swarm finds what's in scope; Layer-2 adversarial swarm finds what Layer-1 missed. Different lens = different blind spots = real gap coverage. Mandatory for infrastructure / governance / cross-cutting Stage 1 research.
 
-**The Layer-2 prompt** (verbatim template): "Layer-1 found X, Y, Z. Find 3 things they missed — either (a) false-positive claims already covered by modern equivalents, or (b) genuine gaps not yet surfaced." Layer-2 prompt MUST differ from Layer-1 (per AP #14c).
+**The Layer-2 prompt** (verbatim template): "Layer-1 found X, Y, Z. Find 3 things they missed — either (a) false-positive claims already covered by modern equivalents, or (b) genuine gaps not yet surfaced." Make the Layer-2 prompt differ from Layer-1 (per AP #14c).
 
 **Two failure modes Layer-2 catches**:
 
@@ -298,11 +297,11 @@ See: ../workflow/WORKFLOW.md (Stage 1 — Research) for research-specific critic
    - Layer-1 swarm covers Stage 1 hooks → Layer-2 surfaces Stage 4 sample-invocation gate also needs the same angle (#477 Themes 1+8 cross-cutting).
    - Layer-1 covers `feedback_parser.py` schema → Layer-2 surfaces `check-closure-loop-applied.py` pre-commit hook also reads the schema (closure-loop integrity gap).
 
-**Main-agent verification gate**: when Layer-2 surfaces a false-positive correction (e.g. "Layer-1 cited X but modern equivalent Y exists"), the main agent MUST verify the equivalence against source before accepting the correction. Document the verification method inline (command run, file:line, URL). Drift between Layer-1, Layer-2, and source = block scope-acceptance until reconciled. Pattern: dispatch a verification subagent with the prompt "Run `grep / ls / Query` against <file>:<line> to confirm whether <Layer-1 legacy claim> or <Layer-2 modern equivalent> is present in the actual codebase. Report file:line + verbatim quote." Both Layer-1 and Layer-2 outputs are recommendations; the source decides (per AP #14c).
+**Main-agent verification gate**: when Layer-2 surfaces a false-positive correction (e.g. "Layer-1 cited X but modern equivalent Y exists"), the main agent verifies the equivalence against source before accepting the correction. Document the verification method inline (command run, file:line, URL). Drift between Layer-1, Layer-2, and source = block scope-acceptance until reconciled. Pattern: dispatch a verification subagent with the prompt "Run `grep / ls / Query` against <file>:<line> to confirm whether <Layer-1 legacy claim> or <Layer-2 modern equivalent> is present in the actual codebase. Report file:line + verbatim quote." Both Layer-1 and Layer-2 outputs are recommendations; the source decides (per AP #14c).
 
-**Enforcement**: Leader.md Stage 1 step 2a (Layer-2 adversarial gap-finder MANDATORY). ANTI-PATTERNS.md AP #14d (Scope-gap blindness — Stage 1 research specific).
+**Enforcement**: `stage-1/research-swarm-procedure.md` step 2a (Layer-2 adversarial gap-finder required). ANTI-PATTERNS.md AP #14d (Scope-gap blindness — Stage 1 research specific).
 
-**Required structural Layer-2 angles (AC 1.8)** — the Layer-2 prompt MUST include these 8 named angles when applicable: (1) **hot/cold path enumeration** — per data-consumption site enumerate cold-path validation, hot-path validation, and revalidation interval; flag any path with cold-path validation lacking hot-path; (2) **async/sync compatibility** — verify the async/sync context of any recommended reuse target matches the call site; (3) **operator-semantics grep** — verify `>=`/`>`/`<=`/`<` in threshold claims against source, not prose; (4) **tool-disambiguation** — when the operator names a specific product/tool, verify exact feature identity against official docs; (5) **self-disconfirmation** — list 2-3 simplest scenarios under which the alleged gap does NOT exist, and verify each against source; (6) **Sibling-pattern enumeration (AP #14e)** — for any finding about a function, pattern class, or family member, enumerate ALL callers / branches / sibling files that could share the same defect class before returning a verdict: extract the CONCEPT and use concept-based grep, not literal-pattern grep. A literal sweep finds only what already shares your vocabulary, so a family member named differently survives it untouched. Mirrors the Stage-5 **Sibling-pattern enumeration (AC 5.3)** angle — deliberate twins, edit both or neither. <!-- c4:T01 --> The sweep covers every absence or completeness claim, not only function-X findings; <!-- c4:T66 --> a retired-identifier sweep adds a data-flow pass over scripts that replay committed run settings into a live run; (7) **Source-as-consumer enumeration (AP #30)** — when a producer and its consumer share no token, the producer is itself a candidate consumer. Enumerate paired surfaces by asking "what else emits or consumes this fact?", never by grepping the producer's own name; a token-blind pair escapes both the AP #24 literal-marker grep and the AP #14e pattern-class sweep. Mirrors the Stage-3 **Producer-surface enumeration** angle. (8) **canonical-assumption challenge** — read the active repo's CLAUDE.md cover-to-cover; flag the most load-bearing architectural claim adopted as a starting truth without recent operator confirmation.
+**Required structural Layer-2 angles (AC 1.8)** — the Layer-2 prompt includes these 8 named angles when applicable: (1) **hot/cold path enumeration** — per data-consumption site enumerate cold-path validation, hot-path validation, and revalidation interval; flag any path with cold-path validation lacking hot-path; (2) **async/sync compatibility** — verify the async/sync context of any recommended reuse target matches the call site; (3) **operator-semantics grep** — verify `>=`/`>`/`<=`/`<` in threshold claims against source, not prose; (4) **tool-disambiguation** — when the operator names a specific product/tool, verify exact feature identity against official docs; (5) **self-disconfirmation** — list 2-3 simplest scenarios under which the alleged gap does NOT exist, and verify each against source; (6) **Sibling-pattern enumeration (AP #14e)** — for any finding about a function, pattern class, or family member, enumerate ALL callers / branches / sibling files that could share the same defect class before returning a verdict: extract the CONCEPT and use concept-based grep, not literal-pattern grep. A literal sweep finds only what already shares your vocabulary, so a family member named differently survives it untouched. Mirrors the Stage-5 **Sibling-pattern enumeration (AC 5.3)** angle — deliberate twins, edit both or neither. <!-- c4:T66 --> A retired-identifier sweep adds a data-flow pass over scripts that replay committed run settings into a live run; (7) **Source-as-consumer enumeration (AP #30)** — when a producer and its consumer share no token, the producer is itself a candidate consumer. Enumerate paired surfaces by asking "what else emits or consumes this fact?", never by grepping the producer's own name; a token-blind pair escapes both the AP #24 literal-marker grep and the AP #14e pattern-class sweep. Mirrors the Stage-3 **Producer-surface enumeration** angle. (8) **canonical-assumption challenge** — read the active repo's CLAUDE.md cover-to-cover; flag the most load-bearing architectural claim adopted as a starting truth without recent operator confirmation.
 
 **See "AC Verifiability — pre-Stage-3 sub-gate" under "Workflow Validation Gate" below** — the Acceptance Criteria Measurability rule is merged into Workflow Validation Gate as its pre-Stage-3 half. Cut #8 / AC 1.18 (#498).
 
@@ -334,7 +333,7 @@ Every swarm subagent ends its return with a fenced block:
 - wrapper_invoked: no|yes|n/a   (REQUIRED for Layer-2 raw-tools-only subagents — `no` proves the raw-only failsafe ran without wrapper-lane)
 ```
 
-Main agent parses the RESULT block; subagent prose body is informational. Reduces typical 4-8K-token return per subagent to ~500 tokens with zero signal loss because every claim already has provenance per Rule 5 above. **When a subagent discusses graph queries, prepend `mcp_graph_available: yes|no` as the FIRST line** — `../ralph/_wrapper-lane-preconditions.md` (Ralph Tier 1 uses this with documented-fallback evidence: `no`+evidence=PASS, `no`+no-evidence=FAIL). **Wrapper-lane disposition (Issue #445)**: under the wrapper-lane, this field is always `no` — wrappers are bash-tool calls, not MCP-protocol calls, and subagents do not inherit the bash-tool set from the main agent in the same way. Documented fallback (grep + manual file reads) is the expected path under wrapper-lane, not a degradation. Ralph Tier 1 sees `no` + valid fallback evidence → PASS, not FAIL. <!-- c4:T50 --> In a schema'd Workflow leg, required RESULT fields are schema-required (in `required`), never prompt-only.
+Main agent parses the RESULT block; subagent prose body is informational. Reduces typical 4-8K-token return per subagent to ~500 tokens with zero signal loss because every claim already has provenance per Rule 5 above. A subagent that did not use the wrapper lane shows its grep / manual-read fallback evidence (`../ralph/_wrapper-lane-preconditions.md`); that is the expected path, not a degradation. <!-- c4:T50 --> In a schema'd Workflow leg, required RESULT fields are schema-required (in `required`), never prompt-only.
 
 **Completeness-claim re-verification (AC 5.10)**: when any Layer-1 angle makes a *completeness claim* — "N sites", "no leaks", "0 occurrences", "every caller handled" — a raw-tools-only Layer-2 re-verification of that SPECIFIC claim is mandatory (direct grep / ast-grep / find, `wrapper_invoked: no`). A completeness claim is exactly the assertion most vulnerable to a wrapper recall-miss or a too-narrow pattern; one independent raw sweep per such claim is the failsafe. Cross-ref AP #29 (absence is an unverified hypothesis) + AP #14e (concept-based grep). <!-- c4:T11 --> Every clean verdict or figure states the set and commit it was measured over, and that set is diffed against an independently enumerated target set before the verdict is trusted.
 
@@ -363,14 +362,14 @@ Rule of thumb: any single Bash invocation that produces > 200 lines should be wr
 
 For structural code questions (callers, callees, imports, inheritance, blast radius, dead code, large functions, test coverage) in a language the wrapper-lane parses (Python, TypeScript, TSX, JavaScript, Rust — the five languages ast-grep is wired for in the wrappers), prefer **wrapper-lane** bash queries (`bash $SST3/sst3-code-*.sh`) over subagent exploration — when the pre-query gate passes:
 
-1. **Wrapper invocable**: `bash $SST3/sst3-code-status.sh` exits 0 and emits valid JSON `{last_updated, file_count, source_languages}`. The lane is stateless — there is no graph to build. `file_count` reports the count of supported source files in the target repo (audit-trail aid, not a precondition).
-2. **No staleness — every call re-parses from disk**. The wrapper-lane has no persistent cache; `sst3-code-update.sh` is a no-op contract-preservation shim. `last_updated` reflects the repo HEAD commit time, not query freshness.
+1. **Wrapper exit code**: a wrapper that cannot look exits non-zero (127 = an inner engine such as ast-grep is missing on disk: run `<your-dotfiles-clone>/scripts/install.sh`); read that as could-not-look and fall back to subagents, never as an empty result. The lane is stateless — there is no graph to build and no status step.
+2. **No staleness — every call re-parses from disk**. The wrapper-lane has no persistent cache; `sst3-code-update.sh` is a no-op contract-preservation shim.
 3. **Target file / project language is in the supported list**. If not (Markdown, YAML, JSON, SQL, TOML, shell, HTML, Jinja, Dockerfile, etc.), skip the wrapper-lane; use subagent exploration.
 4. **`search` is keyword-only**. The wrapper invokes ripgrep (`--literal` mode) or ast-grep structural patterns — there are no embeddings, no semantic similarity. Any "no match" must be cross-checked with a synonym sweep before drawing a negative conclusion.
 5. **Spot-check one result** by reading source before drawing conclusions. "Never Assume — Always Check" applies to wrapper output the same as to memory or subagent summaries.
 6. **Data-layer boundary** (round-5 N54): if the structural question spans a data-layer boundary (ORM ↔ SQL, HTTP ↔ service, JSONB ↔ Python type, serialisation round-trip, enum ↔ DB literal), wrapper-lane alone is INSUFFICIENT — it is AST-only; does NOT verify DB column existence, SQL literal values, JSONB schema, or runtime types. Verify per STANDARDS.md "Contract Verification" + AP #18 real-DB sample invocation. Field evidence: JSONB schema mismatch between planned-state and realized-state tables caught only by real-DB invocation (round-5).
 
-The wrapper-lane is **NOT a replacement** for subagents. See ANTI-PATTERNS.md AP #19 for the full list of 12 subagent-only moments (voice, intent, cross-document, non-code audits, etc.) that MUST NOT be demoted by a "wrapper-first" rule.
+The wrapper-lane is **NOT a replacement** for subagents. See ANTI-PATTERNS.md AP #19 for the full list of 12 subagent-only moments (voice, intent, cross-document, non-code audits, etc.); do not demote them under a "wrapper-first" rule.
 
 **Naming-honesty note (Issue #445 Stage 5)**: the lane is called "wrapper-lane", not "graph". There is no graph database, no SQLite, no Tree-sitter store, no embeddings. Every query re-parses on disk via ast-grep + ripgrep + git. Field names in the wrapper JSON output reflect what is actually computed (`file_count`, not `total_nodes`); displaced daemon-MCP lineage: see `git log --grep="#445"`.
 
@@ -378,11 +377,11 @@ The wrapper-lane is **NOT a replacement** for subagents. See ANTI-PATTERNS.md AP
 
 See also `../reference/tool-selection-guide.md` "Decision Tree: Code-Understanding Queries" and `../docs/guides/code-query-playbook.md`.
 
-**Three-signal contract policy**: every wrapper emits exit code, stdout NDJSON and stderr sentinel; consumers MUST check ≥2 of 3 to declare clean (taxonomy: `../docs/research/wrapper-lane-vs-raw/03_comparison.md`).
+**Three-signal contract policy**: every wrapper emits exit code, stdout NDJSON and stderr sentinel; a consumer declares clean only after checking ≥2 of 3 (taxonomy: `../docs/research/wrapper-lane-vs-raw/03_comparison.md`).
 
 **Raw-tool cross-validation REQUIRED moments**: dispatch a raw-only subagent counter-query on (a) any `../scripts/sst3-*.sh` change; (b) any zero-result structural query; (c) post-implementation review of >100 LOC changes; (d) a RESULT with `wrapper_invokable: yes` AND `wrapper_invoked: no` and no documented reason.
 
-**AI-agent fallback heuristic**: when a wrapper exits 127 / 1 / 2, the agent MUST (1) run the raw command the `../docs/guides/code-query-playbook.md` "Raw Fallback Recipes" table lists for the query type and record substitution + raw command + result count in the RESULT block; (2) if no row matches, go subagent-only per the AP #19 12-moments carve-out, citing "no fallback recipe"; (3) NEVER substitute raw output for wrapper output without recording it. Exit 127 = engine missing on disk: run `<your-dotfiles-clone>/scripts/install.sh`, never a custom PATH workaround.
+**AI-agent fallback heuristic**: when a wrapper exits 127 / 1 / 2: (1) run the raw command the `../docs/guides/code-query-playbook.md` "Raw Fallback Recipes" table lists for the query type and record substitution + raw command + result count in the RESULT block; (2) if no row matches, go subagent-only per the AP #19 12-moments carve-out, citing "no fallback recipe"; (3) do not substitute raw output for wrapper output without recording it. Exit 127 = engine missing on disk: run `<your-dotfiles-clone>/scripts/install.sh`, never a custom PATH workaround.
 
 <!-- stages: 3 -->
 ### Double-Guardrail Principle (N32 — user-authoritative)
@@ -404,9 +403,9 @@ See also `../reference/tool-selection-guide.md` "Decision Tree: Code-Understandi
 **Stage-by-stage integration**:
 
 - **Stage 1 step 0a**: identify invoked skill + record `invoked_skill` + `skill_canonical_files` in the research file. First link of the chain; downstream stages read from this.
-- **Stage 2**: main-agent author-time compliance — draft MUST NOT violate skill canonical.
+- **Stage 2**: main-agent author-time compliance — do not let the draft violate skill canonical.
 - **Stage 3**: subagent angle verifies draft against skill canonical (main agent verifies against source).
-- **Stage 4**: main-agent implementation-time compliance at every edit + Ralph Tier 2/3 verify + Gate 1 Verification Loop runs the skill's own verification hooks (e.g. `check-ai-writing-tells.py`, pre-commit hooks) with evidence in issue comment.
+- **Stage 4**: main-agent implementation-time compliance at every edit + Ralph Sonnet/Opus verify + Gate 1 Verification Loop runs the skill's own verification hooks (e.g. `check-ai-writing-tells.py`, pre-commit hooks) with evidence in issue comment.
 - **Stage 5**: Post-Implementation Review subagent angle audits delivered work against skill canonical; same verify-against-source discipline as the graph-backed audit.
 
 **Enforcement**: Leader.md Guardrails block (all stages) + Stage 3 subagent angle list + Stage 4 Gate 1 checkbox + Stage 5 Post-Implementation Review appendix. Absence of skill-canonical checking on a non-SST3-infrastructure task = violation.
@@ -445,7 +444,7 @@ Every change that crosses a boundary must verify all three contracts:
 
 **1. Type Contract**
 - Every function parameter with a non-Optional type annotation: grep all call sites and confirm no `None` can flow in
-- If any caller can pass `None`, the annotation MUST be `T | None` and the function MUST have a null guard
+- If any caller can pass `None`, make the annotation `T | None` and give the function a null guard
 - Pattern that causes silent bugs: annotated `float` but caller passes `float | None` → TypeError at runtime
 
 **2. Schema Contract**
@@ -459,7 +458,7 @@ Every change that crosses a boundary must verify all three contracts:
 - Dead config (key in YAML, never read) = incomplete implementation, must be wired or removed
 - Dead read (code reads key that doesn't exist in YAML) = runtime KeyError, must be added or removed
 
-**Enforcement**: All three contracts are checked in the Verification Loop (Stage 4) and Ralph Review (all 3 tiers).
+**Enforcement**: All three contracts are checked in the Verification Loop (Stage 4) and Ralph Review (both tiers).
 
 <!-- stages: 4 -->
 ### Fail Fast, No Silent Fallbacks
@@ -500,14 +499,14 @@ Every change that crosses a boundary must verify all three contracts:
 
 **Rules**:
 1. Every script launch verified end-to-end: tail logs, check exit code, verify output, confirm side effects.
-2. Every `run_in_background` command watched via Monitor or its output file, OR its completion notification awaited. Never fire and walk away.
+2. A `run_in_background` command notifies you when it exits: read its output then. Use Monitor only to wait for a condition while it runs. Never fire and walk away.
 3. Every test run reported with pass/fail counts, not just "tests ran".
 4. Every commit/push/merge verified: commit landed, push succeeded, CI started, CI finished.
 5. Every deployment includes post-deploy health checks before declaring done.
 6. Every subagent dispatch followed by reading the output and verifying it did what was asked.
 7. Every observability surface (logs, metrics, audit trails) READ when relevant — not just written.
 
-**Test**: if you cannot answer "what happened?" with specifics, you fired and forgot. Go check NOW.
+**Test**: if you cannot answer "what happened?" with specifics, you fired and forgot.
 
 AP #12 builds the observability surfaces; AP #16 enforces reading them.
 
@@ -594,7 +593,7 @@ AP #12 builds the observability surfaces; AP #16 enforces reading them.
 
 **Scope — when this rule fires** (bound it; over-application is the symmetric failure): fires ONLY when AI integrates operator-supplied source content (a rough paragraph / sentence / point he wrote) into voice-bearing prose — blog, LinkedIn, CV, cover letter, profile narrative. Does NOT fire on: fully-AI-authored governance/standards/docs prose (this very subsection is not operator-voice), code or config, or the operator's own words preserved verbatim as a marked quote. The fire-condition is authorship-gated: no operator-supplied source in-diff → rule is inert.
 
-**MUST — CLEAN UP (allowed, expected, the whole point)**:
+**DO — CLEAN UP (allowed, expected, the whole point)**:
 - Grammar normalisation (subject-verb agreement, tense)
 - Sentence-boundary adjustments (split a run-on, join clunky fragments)
 - Remove duplicated words from rough-draft input
@@ -603,7 +602,7 @@ AP #12 builds the observability surfaces; AP #16 enforces reading them.
 - Capitalise proper nouns
 - Slight word reorder for natural English sentence rhythm
 
-**MUST NOT — TWIST (forbidden)**:
+**MUST NOT — TWIST (forbidden: each one changes his meaning or frame)**:
 - Add qualifiers that change interpretation: "at that size", "by comparison", "in essence", "fundamentally", "ultimately"
 - Reframe a comparison as a verdict. **Canonical worked example (verbatim — load-bearing)**: the operator wrote `costs vs value` (a relationship/comparison the reader weighs); AI wrote `costs outweigh the value` (a verdict the writer hands down). Same surface words, opposite interpretive frame. This single example is THE canonical case — any future twist detector that cannot separate these two is measuring nothing.
 - Drop hedges the operator used: "probably", "just", "really", "maybe"
@@ -692,7 +691,7 @@ The opaque-token mechanism for hash-redacting literal business identifiers in pu
 <!-- stages: always -->
 ### Fix Everything — No Scope/Language Excuses
 
-**Principle**: Fix ALL problems found. No deferrals, no scope/language excuses. One non-fix exists besides a false positive: a RARE EDGE CASE (needs a chain of unlikely events, or an input no shipped path sends) is recorded in the user-review-checklist §3 as `[edge-case: <why rare>]`, unless its consequence is money loss, data loss or a security hole (canonical: `stage-4/ralph-review.md` "The three kinds of finding").
+**Principle**: Fix ALL problems found. No deferrals, no scope/language excuses. One non-fix exists besides a false positive: a RARE EDGE CASE (needs a chain of unlikely events, or an input no shipped path sends) is recorded, not fixed, unless its consequence is money loss, data loss or a security hole (canonical: `stage-4/ralph-review.md` "The three kinds of finding").
 
 **DO**: Fix every real bug — Python, Rust, JS, SQL, YAML, shell. Only valid skips: a confirmed false positive (document why), or a recorded RARE EDGE CASE.
 **DON'T**: "not in scope", "pre-existing", priority tiers — if a real input reaches it, fix it.
@@ -702,13 +701,13 @@ The opaque-token mechanism for hash-redacting literal business identifiers in pu
 <!-- stages: always -->
 ### Named-Entity Scope — Don't Broaden a Named Set
 
-**Principle**: When the operator enumerates specific entities, values, or a SET (e.g. `MB100/MBS100`, a named file list, specific tickers/IDs/issues), that enumeration IS the scope. NEVER broaden a named set to "all" / "every" / "uniform" / "any" as a simplification — a superset is a different (wrong) scope, even when it looks "more general" or "cleaner". Likewise a copy remark is recorded as one instance (which string, which change), never widened into a rule unless the operator states the rule.
+**Principle**: When the operator enumerates specific entities, values, or a SET (e.g. `MB100/MBS100`, a named file list, specific tickers/IDs/issues), that enumeration IS the scope. Do not broaden a named set to "all" / "every" / "uniform" / "any" as a simplification — a superset is a different (wrong) scope, even when it looks "more general" or "cleaner". Likewise a copy remark is recorded as one instance (which string, which change), never widened into a rule unless the operator states the rule.
 
 **Failure mode**: an agent reads "keep the MB100/MBS100 rows" and ships "keep ANY row / uniform across all strategies" — the opposite of a precise instruction (operator caught this live on auto_pb#1522, 2026-06-03). Broadening feels like generalisation but silently violates the contract.
 
 **The inverse of AP #14e**: #14e says *enumerate every site of a pattern-CLASS you are extending* (don't under-apply). Named-Entity Scope is the mirror: *don't widen a SET the operator explicitly bounded* (don't over-apply). Both are scope-fidelity rules.
 
-**Enforcement**: Leader.md Stage 1 step 0 (restatement preserves named entities verbatim) + Stage 3 "Named-scope fidelity" sanity angle (flag any AC applying to a broader set than the operator named).
+**Enforcement**: `stage-1/research-swarm-procedure.md` step 0 (restatement preserves named entities verbatim) + Stage 3 "Named-scope fidelity" sanity angle (flag any AC applying to a broader set than the operator named).
 
 ---
 
@@ -745,7 +744,7 @@ The opaque-token mechanism for hash-redacting literal business identifiers in pu
 2. If callers exist, confirm at least one is reachable from a production entry point (CLI, route, scheduled task, queue consumer, systemd service).
 3. Commit message: `Verified live: <caller path>` or `Verified dead: deleted`.
 
-**Python ↔ Rust parallel implementations**: any change to a Python file under `src/data/adapters/` (or a parallel Rust port in `rust/pb-data-service/src/`) MUST also check the Rust file. Apply equivalent change OR: `Rust equivalent: N/A — <reason>` or `Rust equivalent: <file:line> — <commit hash>`.
+**Python ↔ Rust parallel implementations**: any change to a Python file under `src/data/adapters/` (or a parallel Rust port in `rust/pb-data-service/src/`) also requires checking the Rust file. Apply equivalent change OR: `Rust equivalent: N/A — <reason>` or `Rust equivalent: <file:line> — <commit hash>`.
 
 **Evidence**: Issue #1416 — three manifestations in one session (silent 23-day crash, fix landed in a dead copy, live Rust path broken 45+ days), all from skipping the grep.
 
@@ -768,9 +767,9 @@ The opaque-token mechanism for hash-redacting literal business identifiers in pu
 <!-- stages: 4 -->
 ### Solo Branch Merge Safety
 
-**Principle**: Solo branches merge to main via the worktree-first server-side fast-forward pattern (dotfiles#488 AC 1.3) — `git push origin <solo-branch>` then `git push origin <solo-branch>:master` from inside the isolated worktree. On non-fast-forward rejection (origin/master advanced concurrently), `git fetch origin master` then `git rebase origin/master` *inside the worktree*, then retry — bounded ≤3 attempts. NEVER `--force` / `--force-with-lease`. NEVER shared-tree branch-switch — no `git checkout main`, no `pull main` instruction in the merge procedure (those would mutate every concurrent agent's HEAD on the shared clone).
+**Principle**: Solo branches merge to main via the worktree-first server-side fast-forward pattern (dotfiles#488 AC 1.3) — `git push origin <solo-branch>:<default>` from inside the isolated worktree; the full procedure, rebase retry included, is `stage-4/gate-2-merge.md`. NEVER `--force` / `--force-with-lease`. NEVER shared-tree branch-switch — no `git checkout main`, no `pull main` instruction in the merge procedure (those would mutate every concurrent agent's HEAD on the shared clone).
 
-**Preserve BOTH principle** (originally from Issue #1347 — concurrent work overwritten): the rebase-inside-worktree produces equivalent preserve-BOTH outcome as the pre-#488 shared-tree resolve. `git rebase origin/master` is 3-way merge semantics; on a conflict it surfaces the conflict for explicit resolution preserving both intent sets — same outcome as the pre-#488 manual resolve, different mechanic, no shared-HEAD mutation.
+**Preserve BOTH principle** (originally from Issue #1347 — concurrent work overwritten): the rebase-inside-worktree produces equivalent preserve-BOTH outcome as the pre-#488 shared-tree resolve. `git rebase origin/<default>` is 3-way merge semantics; on a conflict it surfaces the conflict for explicit resolution preserving both intent sets — same outcome as the pre-#488 manual resolve, different mechanic, no shared-HEAD mutation.
 
 ---
 
@@ -817,7 +816,7 @@ The opaque-token mechanism for hash-redacting literal business identifiers in pu
 - **Stage 1 Research Gate**: Must complete before writing Issue body
 - **Stage 3 Triple-Check Gate**: Must complete before Solo Assignment
 - **Verification Loop**: Repeat until ALL pass (overengineering, reuse, duplication, fallbacks, wiring, regression, quality); a RARE EDGE CASE is recorded, not looped on
-- **Ralph Review**: Haiku → Sonnet → Opus — all 3 must pass before merge (a tier FAILs only on a PRODUCTION FAULT; at most 2 fix cycles, then one fix agent, then stop-and-report: `stage-4/ralph-review.md`)
+- **Ralph Review**: both tiers must pass before merge (`stage-4/ralph-review.md`)
 - **user-review-checklist.md**: ALL sections mandatory
 - **Pre-commit hooks**: Block on size limits, propagation, hardcoded params, debug code
 
@@ -897,7 +896,7 @@ ToolSearch(query="select:mcp__<server>__<tool>")
 
 **Canonical scope boundary**: this section is THE canonical source for the ToolSearch / deferred-tool rule. `../reference/tool-selection-guide.md` "Example 2: Stage 4 Checkbox Update" is THE canonical source for per-deliverable evidence-quality patterns. The two are separate concerns — do not duplicate content between them; cross-link by section header only.
 
-**Canonical invocation points**: `../claude/commands/Leader.md` Guardrails block + `../claude/commands/SST3-solo.md` Governance Enforcement section reference this rule. `../ralph/{haiku,sonnet,opus}-review.md` enforce it at review time.
+**Canonical invocation points**: `../claude/commands/Leader.md` Guardrails block + `../claude/commands/SST3-solo.md` Governance Enforcement section reference this rule.
 
 <!-- stages: 5 -->
 ## Governance Evidence Signal (Canonical)
@@ -911,20 +910,20 @@ Canonical audit signal for verifying that `mcp__github-checkbox__update_issue_ch
 **Verification procedure** (for Ralph tiers and any external auditor):
 1. Fetch issue body via `mcp__github__get_issue` (or `mcp__github-checkbox__get_issue_checkboxes` for live-state cross-check).
 2. Parse the `## Proof of Work` section. Each entry starts with `- **<checkbox text>**: <evidence>`; match a cut label (`…`) to its box by prefix.
-3. For every `[x]` box in the body, there MUST be a matching entry in Proof of Work. Missing entry = AP #20 violation (comment-only / narrative-only progress).
+3. For every `[x]` box in the body, confirm a matching entry exists in Proof of Work. Missing entry = AP #20 violation (comment-only / narrative-only progress).
 4. For each entry, verify the cited evidence:
    - `file:line` claims → `mcp__github__get_file_contents` or local Read on the solo branch
    - commit hashes → `mcp__github__list_commits` / `git show <hash>` / GitHub `/commits/<sha>` endpoint
    - subagent RESULT blocks → comment-id referenced in entry, fetched via `list_issue_comments`
    - command output → reproducible via the same command, or cited via tee log path
 
-**Tier-A cadence verification (opus-review.md Checkbox-MCP Drift Audit)**: ordering of Proof of Work entries is authoritative — the section appends in invocation order. Cross-reference the entry order against the branch's `git log --oneline` to confirm Tier A items closed within the same phase's commit window. Do NOT use `get_issue_events` timestamps for this — self-edit suppression breaks it.
+**Tier-A cadence verification** (run by Stage 5's checkbox-coverage audit; Tier A/B: ANTI-PATTERNS.md AP #20 "Cadence — two-tier rule"): ordering of Proof of Work entries is authoritative — the section appends in invocation order. Cross-reference the entry order against the branch's `git log --oneline` to confirm Tier A items closed within the same phase's commit window. Do NOT use `get_issue_events` timestamps for this — self-edit suppression breaks it.
 
 **What this signal does NOT provide**:
 - Authenticity of evidence text (a dishonest agent could write false file:line claims). Secondary verification via `get_file_contents` / `list_commits` is required for that — see verification procedure step 4.
 - Tamper-detection (issue authors can edit the body to remove Proof of Work entries — use `git log` commit trail as immutable secondary audit).
 
-**Canonical scope boundary**: this section is THE canonical source for which signal Ralph / external audits use. `../ralph/{haiku,sonnet,opus}-review.md` reference this section and do NOT duplicate the procedure. `../reference/tool-selection-guide.md` Example 2 remains canonical for per-deliverable evidence-quality patterns (what to write INTO the Proof of Work entry). This section is canonical for what to DO WITH Proof of Work entries at audit time.
+**Canonical scope boundary**: this section is THE canonical source for which signal Ralph / external audits use. `../ralph/{sonnet,opus}-review.md` reference this section and do NOT duplicate the procedure. `../reference/tool-selection-guide.md` Example 2 remains canonical for per-deliverable evidence-quality patterns (what to write INTO the Proof of Work entry). This section is canonical for what to DO WITH Proof of Work entries at audit time.
 
 <!-- stages: 5 -->
 ## Task-Close Drain Gate (Canonical)
@@ -936,7 +935,7 @@ Every Stage-5 task close must verify residue drained or waived — `bash $SST3/l
 
 > Canonical: `../standards/stage-4/per-stage-feedback-capture.md` (extracted for de-bloat, dotfiles#516 AC 6.2). The section-name anchor "Per-Stage Feedback Capture (Canonical)" is preserved here; the full mechanism + 10-field spec + write-time template rules live in the cluster file (loaded by `load-stage-rules.sh 4`). Note (dotfiles#528 AC 3.5): the Stage-5 `friction` field carries a `closing_comment_posted: <yes:url|no:reason>` SUB-value inside its value body (NOT an 11th top-level field) — full spec in the cluster file's 10-field schema. Note (dotfiles#528 AC 5.2 — stub-first): the commit-msg presence hook (`check-sst3-metrics-feedback.py`) validates with `allow_placeholder=True`, so a fresh template stub (frontmatter filled, field values still `<to-be-filled>`) does NOT block the first phase commit; the strict close-gate stays `allow_placeholder=False` and rejects placeholders — populate every field before Stage-5 sign-off.
 
-**Commit + push the feedback file (cross-repo sync — #522)**: the per-issue feedback file lives in dotfiles `SST3-metrics/leader-feedback/feedback-<repo>-<issue>.md` EVEN WHEN the work repo is a different repo (auto_pb, consumer-private-A, …). It MUST be committed AND pushed to dotfiles `origin/master` before Stage-5 sign-off — a consumer-repo session that drains only its own work repo leaves the dotfiles-side feedback orphaned and un-aggregated (the recurring "feedbacks just sitting uncommitted" failure). Stage-5 drain-check class **D6** gates this (present + committed + pushed to `origin/master`). Use `mark-improvements-applied.sh` for closure marks so `applied_in` lands on its own field line, never crammed into `improvement_status`.
+**Commit + push the feedback file (cross-repo sync — #522)**: the per-issue feedback file lives in dotfiles `SST3-metrics/leader-feedback/feedback-<repo>-<issue>.md` EVEN WHEN the work repo is a different repo (auto_pb, consumer-private-A, …). Commit it AND push it to dotfiles `origin/master` before Stage-5 sign-off — a consumer-repo session that drains only its own work repo leaves the dotfiles-side feedback orphaned and un-aggregated (the recurring "feedbacks just sitting uncommitted" failure). Stage-5 drain-check class **D6** gates this (present + committed + pushed to `origin/master`). Use `mark-improvements-applied.sh` for closure marks so `applied_in` lands on its own field line, never crammed into `improvement_status`.
 
 <!-- stages: 4 -->
 ## Path Portability
@@ -980,7 +979,7 @@ C:/temp/                  ← Shared temp folder
 <!-- stages: 4 -->
 ### Architecture Validation
 
-**CRITICAL: DevProjects/ MUST NOT be a git repository.**
+**DevProjects/ must not be a git repository (each repo under it is independent).**
 
 **Validation**: `cd .. && git status` → expected: `fatal: not a git repository`.
 
@@ -1114,9 +1113,9 @@ them separately, because the weaker one is where the drift hides.
 - **Naming**: `filename_ARCHIVED_YYYYMMDD_reason.ext`
 - **Example**: `old-config.json` → `/archive/old-config_ARCHIVED_20250108_superseded-by-new-config.json`
 
-**Branch and Worktree Cleanup** (MANDATORY after merge):
+**Branch and Worktree Cleanup** (required after merge):
 - **When**: Immediately after merge to main, in the canonical sequence below
-- **Step 1 — Confirm push landed**: `git ls-remote origin master` reports the solo-branch tip SHA (Gate-2 server-FF succeeded; do NOT proceed to step 2 until this is confirmed)
+- **Step 1 — Confirm push landed**: `git ls-remote origin <default>` reports the solo-branch tip SHA (Gate-2 server-FF succeeded; do NOT proceed to step 2 until this is confirmed)
 - **Step 2 — Remove worktree**: `ExitWorktree action:remove` (releases the worktree directory + drops the local solo branch metadata; metadata-only operation, AP-safe per `[[feedback-worktree-remove-is-metadata-not-cohabitation-mutation]]`)
 - **Step 3 — Delete remote solo branch**: `git push origin --delete {branch-name}` (cleans up the worktree-published branch on origin)
 - **Step 4 — Prune local refs**: `git fetch --prune` (drops stale `origin/<solo>` ref)
@@ -1153,7 +1152,7 @@ Housekeeping in 3 places (during work, after merge, STANDARDS.md) is intentional
 - [ ] Isolate components with clear interfaces
 - [ ] Require PR review before merging
 - [ ] Run automated tests in CI/CD
-- [ ] **State-machine & persistence-schema rule (#516 AC 4.1)**: any PR shipping state-machine / crash-recovery / idempotency / atomicity logic MUST include a `state-diagram-as-comment` enumerating all reachable states and valid transitions in the same commit. Schema fields representing 3+ states MUST be string enums at design time — never a bool-with-a-magic-third-state.
+- [ ] **State-machine & persistence-schema rule (#516 AC 4.1)**: in any PR shipping state-machine / crash-recovery / idempotency / atomicity logic, include a `state-diagram-as-comment` enumerating all reachable states and valid transitions in the same commit. Make schema fields representing 3+ states string enums at design time — never a bool-with-a-magic-third-state.
 
 <!-- stages: 4 -->
 ### DON'T
@@ -1170,7 +1169,7 @@ Housekeeping in 3 places (during work, after merge, STANDARDS.md) is intentional
 
 > **Source of truth**: the operator's verbatim framing of the three tiers (the car analogy + the BUILD-vs-USE clarification), recorded in the originating Issue's verbatim Source block. This section transcribes that framing; it does NOT paraphrase it into any one project's failure-mode list. On any conflict the verbatim Source block wins. (Meta: the anti-twist rule — "Polish vs Twist (Semantic Frame Preservation)" / ANTI-PATTERNS.md AP #25 — applies to this section's own wording.)
 
-SST3 **builds and uses three co-equal test tiers** that work together (they compose, never substitute). They are named (namespace decision — these are NEVER rendered as bare "Tier 1/2/3" inside Ralph review files, which already use that for the Haiku/Sonnet/Opus review tiers, nor confused with the AP #20 "Tier A/B" checkbox cadence): **Unit Tier**, **Workflow Tier**, **E2E Tier**. The only permitted compact form is "Test-Tier 1 / Test-Tier 2 / Test-Tier 3".
+SST3 **builds and uses three co-equal test tiers** that work together (they compose, never substitute). They are named (namespace decision — Ralph's review tiers are named by model (Sonnet, Opus), so never write these as bare "Tier 1/2/3", nor confuse them with the AP #20 "Tier A/B" checkbox cadence): **Unit Tier**, **Workflow Tier**, **E2E Tier**. The only permitted compact form is "Test-Tier 1 / Test-Tier 2 / Test-Tier 3".
 
 **the operator's car analogy** (comprehension aid — NOT the label):
 - **Unit Tier** = a QC check on a single cog / process / part — like a piston in a car engine. Checks the quality and calculations are correct and the part works as designed and intended.
@@ -1224,7 +1223,7 @@ Run this at authoring time AND again at the Verification Loop:
 ```
 tiers: U=<pass|fail|structural-inapplicable:reason> W=<pass|fail|structural-inapplicable:reason> E2E=<pass|fail|structural-inapplicable:reason> M=<reddened+control-green|unproven|n/a:not-opted-in> | BUILD-evidence:<file:line of the checked-in test per tier>
 ```
-All 3 tiers must show `pass` (or a documented `structural-inapplicable:<reason>`). A `fail` blocks the Verification Loop; a bare "tests pass" without this line does not satisfy the gate. The `M=` field is the opt-in mutation-verification result (spec: `stage-4/mutation-verification.md`, duty site: the `stage-4/three-tier-testing.md` PROVE clause). It is required only where the diff carries a guard on money, data loss, security or a customer-facing figure, or the operator asks; there, a guard without its mutation table is `M=unproven` and blocks as a `fail` does. Everywhere else write `M=n/a:not-opted-in`; the proof of a fix is one test that fails when the fix is reverted. <!-- c4:T21 --> The evidence beside the line records the exact command per tier (literal invocation, not only a count).
+All 3 tiers must show `pass` (or a documented `structural-inapplicable:<reason>`). A `fail` blocks the Verification Loop; a bare "tests pass" without this line does not satisfy the gate. The `M=` field is the opt-in mutation-verification result (spec: `stage-4/mutation-verification.md`, duty site: the `stage-4/three-tier-testing.md` PROVE clause). It is required only where the diff carries a guard on money, data loss, security or a customer-facing figure, or the operator asks; what each value means is in those two files and `stage-4/verification-loop.md`. <!-- c4:T21 --> The evidence beside the line records the exact command per tier (literal invocation, not only a count).
 
 <!-- stages: 2 -->
 ### Tier composition — never substitute (worked illustration, general)
@@ -1237,11 +1236,11 @@ Higher tiers do NOT substitute for lower (a passing system does not prove every 
 
 <!-- stages: 2 -->
 ### Why three — not two, not four
-Three is canonical because it maps to the three real failure surfaces: a part is wrong (Unit), the parts are wired wrong (Workflow), the whole system meets reality wrong (E2E). Collapsing Workflow into Unit loses the wiring-gap class; collapsing E2E into Workflow loses the real-environment / real-downstream class. Adding a fourth tier (mutation / property / contract testing) is explicitly out of scope — those are *techniques applied within* a tier, not a fourth surface — and mutation verification is opt-in: a guard on money, data loss, security or a customer-facing figure carries it per the `stage-4/three-tier-testing.md` PROVE clause and `stage-4/mutation-verification.md`; elsewhere one test that fails when the fix is reverted is the proof. the operator's 3-tier framing is the canonical taxonomy; do not split or merge it.
+Three is canonical because it maps to the three real failure surfaces: a part is wrong (Unit), the parts are wired wrong (Workflow), the whole system meets reality wrong (E2E). Collapsing Workflow into Unit loses the wiring-gap class; collapsing E2E into Workflow loses the real-environment / real-downstream class. Adding a fourth tier (mutation / property / contract testing) is explicitly out of scope — those are *techniques applied within* a tier, not a fourth surface — and mutation verification is opt-in, for a guard on money, data loss, security or a customer-facing figure (`stage-4/mutation-verification.md`). the operator's 3-tier framing is the canonical taxonomy; do not split or merge it.
 
 <!-- stages: always -->
 ### Glossary: "regression test" vs the three tiers
-"**The project test suite**" (also written "the test suite") — what the Stage 4 Verification Loop and every fix cycle run, and what "no regressions" refers to — is the **checked-in Unit + Workflow + E2E tests that cover what the change touches** ("Which tests get built, and which get run", the last section of this file): not any single tier, and not every test in the repo. "**Regression test**" is NOT a synonym for the Unit Tier, nor for any one tier: it is the property that the existing tests of the touched code (all tiers together) still pass after a change. "**Smoke test**" is a fast subset (typically Unit-Tier-weighted) — necessary but NOT sufficient for the Workflow or E2E tiers (AP #18). Use a tier name when you mean a tier; say "the project test suite" / "regression run" when you mean "the checked-in tests that cover the change still pass". <!-- c4:T25 --> Gate 1 runs the project test suite locally when CI is dark (WORKFLOW.md Verification Loop).
+"**The project test suite**" (also written "the test suite") — what the Stage 4 Verification Loop and every fix cycle run, and what "no regressions" refers to — is the **checked-in Unit + Workflow + E2E tests that cover what the change touches** ("Which tests get built, and which get run", the last section of this file): not any single tier, and not every test in the repo. "**Regression test**" is NOT a synonym for the Unit Tier, nor for any one tier: it is the property that the existing tests of the touched code (all tiers together) still pass after a change. "**Smoke test**" is a fast subset (typically Unit-Tier-weighted) — necessary but NOT sufficient for the Workflow or E2E tiers (AP #18). Use a tier name when you mean a tier; say "the project test suite" / "regression run" when you mean "the checked-in tests that cover the change still pass".
 
 <!-- stages: 2 -->
 ### Cost of skipping each tier (why BUILD is unconditional)
@@ -1284,7 +1283,7 @@ Doctrine home for the SEC lane (`sst3-sec-*`, offline ast-grep) and the DEP lane
 
 Test in this order:
 
-1. **Critical Paths** (MUST work)
+1. **Critical Paths** (must work)
    - Authentication
    - Payment processing
    - Data persistence
@@ -1313,11 +1312,11 @@ This gate fires at TWO ends of the workflow:
 - **Pre-Stage-3 (AC Verifiability)**: every AC must be falsifiable (see "AC Verifiability — pre-Stage-3 sub-gate" below).
 - **Stage 4 (Sample Invocation)**: every implementation must pass real-CLI sample invocation against real DB (the AP #18 rule below).
 
-Unit + smoke tests are necessary but NOT sufficient for pipeline / backtest / CLI-wiring / cross-module propagation changes. Every such change MUST pass a **real-CLI sample invocation** against real DB before the issue closes.
+Unit + smoke tests are necessary but NOT sufficient for pipeline / backtest / CLI-wiring / cross-module propagation changes. Every such change has to pass a **real-CLI sample invocation** against real DB before the issue closes.
 
 **Per-shape recipes**: the per-shape sample-invocation table in `../reference/ap18-workflow-tier-reference.md` (not restated here: a copy rots). Non-auto_pb repos use their shape's recipe from that table, not the auto_pb 8-item-liquid-basket pattern.
 
-Cross-link: the **three-signal contract policy** + **Raw-tool cross-validation REQUIRED moments** + **AI-agent fallback heuristic** above ("Structural Code Queries" section) bound when raw-tool counter-queries become MANDATORY at the wrapper-lane boundary. AP #18 sample invocation and raw-tool cross-validation are complementary gates: AP #18 covers downstream-consumer verification, the raw-tool counter-query covers recall verification. Both fire on wrapper-script changes per Phase 5.
+Cross-link: the **three-signal contract policy** + **Raw-tool cross-validation REQUIRED moments** + **AI-agent fallback heuristic** above ("Structural Code Queries" section) bound when raw-tool counter-queries become required at the wrapper-lane boundary. AP #18 sample invocation and raw-tool cross-validation are complementary gates: AP #18 covers downstream-consumer verification, the raw-tool counter-query covers recall verification. Both fire on wrapper-script changes per Phase 5.
 
 **Applies to (ANY match → gate active):**
 - New/modified CLI flags threaded into downstream function signatures
@@ -1325,22 +1324,18 @@ Cross-link: the **three-signal contract policy** + **Raw-tool cross-validation R
 - Coverage pre-flights, auto-bootstrap paths, snapshot-suffix / experiment-path logic
 - Multi-module function-arg propagation chains (>1 hop from CLI to DB write)
 - Any change where a `**kwargs`-accepting mock could silently hide the regression
-- **Idempotency re-run paths**: for idempotency or feature-detect logic (e.g. "if X already configured: skip"), the sample MUST cover BOTH first-install AND re-run-with-feature-already-present paths.
-- **Documentation cross-reference resolution**: for infrastructure-shape work (e.g. homelab bootstrap), a Stage 5 swarm angle MUST confirm every script-path / URL / file-reference / cross-link in the Issue's docs resolves (`ls`/`grep -F` exit 0, `curl -fsI` 2xx).
+- **Idempotency re-run paths**: for idempotency or feature-detect logic (e.g. "if X already configured: skip"), make the sample cover BOTH first-install AND re-run-with-feature-already-present paths.
+- **Documentation cross-reference resolution**: for infrastructure-shape work (e.g. homelab bootstrap), have a Stage 5 swarm angle confirm every script-path / URL / file-reference / cross-link in the Issue's docs resolves (`ls`/`grep -F` exit 0, `curl -fsI` 2xx).
 - **Every-return-path wiring**: for added cache-read or guard helpers ("check state and return early"), Stage 4 must enumerate every `return` in the guarded function (`grep -n return <file>`) and confirm each emits the new instrumentation/cache-write OR is documented exempt.
 
-**Gate (verification loop item — NOT optional)**:
-1. Small liquid basket (8 tickers typical), real CLI, real DB.
-2. Verify rows land; downstream consumers (contamination audit, snapshot copy, dashboard display) succeed.
-3. Mocks MUST assert explicit kwargs (`call_args.kwargs["window_start"] == expected`). No `**kwargs`-swallowing proof.
-4. Stage 5 integration test added for every new cross-module signature or CLI flag.
+**Gate (verification loop item — NOT optional)**: `stage-4/ap18-workflow-tier.md` "How to apply" (ANTI-PATTERNS.md AP #18).
 
 **Enforcement**: AP #18, Stage 4 Verification Loop, `issue-template.md` PREREQUISITE CHECKPOINT.
 
 <!-- stages: 2,3 -->
 #### AC Verifiability — pre-Stage-3 sub-gate (Theme 10, #477)
 
-**Principle**: Every Acceptance Criteria checkbox MUST have an explicit verification command/method that is **falsifiable** (binary pass/fail). Unfalsifiable ACs leak through Stage 2 audit because subagents can rubber-stamp ambiguity ("looks reasonable") — the gate MUST fire BEFORE swarm dispatch, not after.
+**Principle**: Give every Acceptance Criteria checkbox an explicit verification command/method that is **falsifiable** (binary pass/fail). Unfalsifiable ACs leak through Stage 2 audit because subagents can rubber-stamp ambiguity ("looks reasonable") — so the gate fires BEFORE swarm dispatch, not after.
 
 **Failure mode**: subjective ACs ("cleaner architecture", "better performance", "improved coverage") get marked `[x]` at Stage 4 with vibes-based evidence. Stage 5 audit can't reject them because there's no falsifiable test to fail. The contract becomes infinitely flexible.
 
@@ -1361,12 +1356,12 @@ Cross-link: the **three-signal contract policy** + **Raw-tool cross-validation R
 - File at `<specific-path>:<line-range>` contains the named text/structure (verbatim)
 - Command + expected output recorded inline in the AC
 
-**Path portability (dotfiles#516 Stage 5)**: verification commands MUST use **repo-relative paths** run from the repo root (e.g. `grep -nE '...' STANDARDS.md`, `wc -l <path-under-the-repo>`), never a main-clone-absolute path (`/home/<user>/DevProjects/<repo>/...`). An absolute canonical-clone path silently no-ops when CWD is a Stage-4 worktree (the AC 4.2 / AP #29 canonical-clone-absolute-path failure) AND false-FAILs when run against a main clone that has not been fast-forwarded post-merge. An AC whose own verify command hardcodes the main-clone path is not portably falsifiable — rewrite it relative before dispatch.
+**Path portability (dotfiles#516 Stage 5)**: write verification commands with **repo-relative paths** run from the repo root (e.g. `grep -nE '...' STANDARDS.md`, `wc -l <path-under-the-repo>`), never a main-clone-absolute path (`/home/<user>/DevProjects/<repo>/...`). An absolute canonical-clone path silently no-ops when CWD is a Stage-4 worktree (the AC 4.2 / AP #29 canonical-clone-absolute-path failure) AND false-FAILs when run against a main clone that has not been fast-forwarded post-merge. An AC whose own verify command hardcodes the main-clone path is not portably falsifiable — rewrite it relative before dispatch.
 
-**Pre-fix FAIL assertion (#522)**: a falsifiable verify is not enough — it must also DISCRIMINATE. Dry-run each AC verification command against the current PRE-FIX tree and confirm it returns the FAIL value (non-zero exit / the pre-impl count); a verify that passes pre-fix is vacuous (it would pass whether or not the work is done) and MUST be re-scoped (line-range / exact-pattern / call-site anchor) before dispatch. Pin `/usr/bin/grep` in any piped grep verify — the default `grep` is a ugrep function wrapper that emits nothing in a pipe, a silent vacuous PASS. <!-- c4:T08 --> The verify also runs through the enforcing gate, on artefacts that exist by the end of its own phase, over the AC's full contract, evidenced on the named target.
+**Pre-fix FAIL assertion (#522)**: a falsifiable verify is not enough — it must also DISCRIMINATE. Dry-run each AC verification command against the current PRE-FIX tree and confirm it returns the FAIL value (non-zero exit / the pre-impl count); a verify that passes pre-fix is vacuous (it would pass whether or not the work is done), so re-scope it (line-range / exact-pattern / call-site anchor) before dispatch. Pin `/usr/bin/grep` in any piped grep verify — the default `grep` is a ugrep function wrapper that emits nothing in a pipe, a silent vacuous PASS. <!-- c4:T08 --> The verify also runs through the enforcing gate, on artefacts that exist by the end of its own phase, over the AC's full contract, evidenced on the named target.
 
 **Enforcement**:
-- Leader.md Stage 2 step 4e (AC verifiability sweep — author runs before subagent dispatch).
+- `stage-2/issue-draft-procedure.md` step 4e (AC verifiability sweep — author runs before subagent dispatch).
 - issue-template.md "AC Verifiability Gate" subsection (template-time gate).
 - Stage 3 sanity-check subagent angle: any AC without falsifiable verification = block issue creation until rewritten.
 
@@ -1374,7 +1369,7 @@ Cross-link: the **three-signal contract policy** + **Raw-tool cross-validation R
 
 **Verify**: ``grep -cE '^- \[ \] \*?\*?\(?[0-9]+\.[0-9]+' <issue-draft>`` returns count of ACs; spot-check 3-5 random ACs and confirm each carries either a verification command (`grep`/`wc`/`pytest`/`exit 0`) OR a verbatim file:line target. Document any reject→rewrite in the per-stage feedback file Stage 2 `worked` field.
 
-**Self-gate Tier A ACs** (dotfiles#495 FRAG-2): Self-gate Tier A ACs (AC whose verification literal IS the Stage-5 sign-off of the Issue containing them — i.e. self-referential closure dependency) MUST be tagged `<!-- self-gate-ac: <reason> -->` on the line IMMEDIATELY preceding the checkbox; see `../templates/issue-template.md` `### Self-Gate AC Marker` for the canonical convention. Without the tag the cadence hook treats the AC as a normal Tier A and blocks Phase-N+1 commits per AP #20.
+**Self-gate Tier A ACs** (dotfiles#495 FRAG-2): Self-gate Tier A ACs (AC whose verification literal IS the Stage-5 sign-off of the Issue containing them — i.e. self-referential closure dependency) carry the tag `<!-- self-gate-ac: <reason> -->` on the line IMMEDIATELY preceding the checkbox; see `../templates/issue-template.md` `### Self-Gate AC Marker` for the canonical convention. Without the tag the cadence hook treats the AC as a normal Tier A and blocks Phase-N+1 commits per AP #20.
 
 <!-- stages: 4 -->
 ### Test-Prod Call Coverage Discipline (Theme 9, #477)
@@ -1394,9 +1389,9 @@ Cross-link: the **three-signal contract policy** + **Raw-tool cross-validation R
 **Why it's distinct from regression tests**: regression tests cover existing behavior; this discipline targets NEW prod code added in the current phase. The grep pattern is scoped to the diff, not the full codebase.
 
 **Enforcement**:
-- `ralph/sonnet-review.md` Test-Prod Call Coverage section (Tier 2 logic-depth gate).
+- `ralph/sonnet-review.md` Test-Prod Call Coverage section (Sonnet logic-depth gate).
 - `.claude/commands/Leader.md` Stage 4 step 3.5 (per-phase-boundary author sweep before MCP close-out).
-- Phase-boundary AP #20 close-out: every Tier A box claiming a new public callable MUST cite the test file in evidence.
+- Phase-boundary AP #20 close-out: cite the test file in the evidence of every Tier A box that claims a new public callable.
 
 **Apply rule**: when phase work introduces a new public callable / response field / config key, the implementer runs the matching grep BEFORE closing the phase via MCP. Empty grep = test seam missing = FAIL the phase boundary; either add the test seam OR document explicit no-test-needed rationale (rare; usually only valid for trivial dataclasses or pure-data exports).
 
@@ -1405,18 +1400,11 @@ Cross-link: the **three-signal contract policy** + **Raw-tool cross-validation R
 
 **Cross-reference**: full rule lives in `ANTI-PATTERNS.md` AP #24 ("Marker-Substring Changes Without Full Emit-Site Enumeration"). This subsection is the STANDARDS.md anchor — short paragraph + two-stage contract. (Sample-run anchor for #477 Phase 6 AC 6.7 — `STANDARDS.md` edited to exercise the post-commit `sst3-tier-a-auto-tick` hook end-to-end against the live #477 Issue body.)
 
-**Two-stage contract** (all marker substring changes — error-message partition string, counter name, diagnostic flag, feature-gate literal, status-enum value, log-line prefix):
-
-1. **Stage 1 baseline grep enumeration** — before any implementation, run `grep -rn -F '<exact_literal>' src/ tests/ scripts/ --include='*.py'` (or per-language equivalent) over the entire codebase. Record count + per-site triage (emission / fixture / mock / stale) in the Issue body as "Known Emit Sites: (N)".
-2. **Stage 4 count-drift verification gate** — at Verification Loop, re-run the same grep. Confirm count matches the Stage 1 baseline. Mismatch = either implementation added emission sites that should have been in scope (expand scope) or removed sites that shouldn't have changed (revert removal). Either way FAIL until reconciled.
-
-**Why it's distinct from AP #18**: AP #18 verifies the end-to-end pipeline lands rows under sample invocation. Marker-Substring Discipline verifies the SCOPE of marker references is enumerated and updated together. The two gates are complementary; both fire when the marker change affects pipeline / CLI args / cross-module propagation.
-
-**Why it's distinct from AP #10**: AP #10 prevents creating a duplicate of something that already exists (search before adding). AP #24 prevents incomplete change of something that already exists (enumerate every reference before modifying).
+**Two-stage contract**: a Stage 1 baseline grep enumeration, then a Stage 4 count-drift gate, both in ANTI-PATTERNS.md AP #24 "How to apply".
 
 **Enforcement**: ANTI-PATTERNS.md AP #24 (canonical rule), `.claude/commands/Leader.md` Stage 1 step 2.1 (subagent dispatch), `WORKFLOW.md` Verification Loop (Stage 4 Gate 1 checkbox).
 
-**Generalisation to pattern-classes (AP #14e — dotfiles#495)**: the same enumeration discipline applies when the change is not a single string literal but a regex/glob/pattern-class extension across multiple files (e.g. extending `^solo/issue-(\d+)-` to `^(?:solo/|worktree-solo\+)issue-(\d+)-` across cadence-gate + branch-guard + auto-tick + metrics-feedback + GHA branch triggers). Stage 1 enumerates every site of the class via `grep -rnE '<class-pattern>' SST3/ scripts/ claude/ tests/ .github/ --include='*.py' --include='*.sh' --include='*.yml' --include='*.md'`; classifies each match as (a) canonical-aligned, (b) intentionally narrower (with WHY), (c) BUG (silent class-blindness — in-scope AC, partial-fix not an option). Stage 4 Verification Loop re-runs the enumeration. See ANTI-PATTERNS.md AP #14e for evidence + the dotfiles#495 instantiation (parse_issue_from_branch + GHA branch trigger were two distinct sibling-fix-pattern misses in one Issue).
+**Generalisation to pattern-classes (AP #14e — dotfiles#495)**: the same enumeration discipline applies when the change is a regex/glob/pattern-class extension across multiple files; the procedure is ANTI-PATTERNS.md AP #14e.
 
 <!-- stages: 4 -->
 ## Modularity Standards
@@ -1462,13 +1450,7 @@ Examples: `solo/issue-399-sst3-deep-cleanup`, `fix/80-auth-bug`, `docs/81-update
 
 <!-- stages: 4 -->
 ### Commit Format
-```
-Brief description of change
-
-Generated with Claude Code
-
-Co-Authored-By: Claude <noreply@anthropic.com>
-```
+`type: description (#issue)` (WORKFLOW.md "Branch & Commit Discipline"); attribution lines: the session's harness reminder.
 
 <!-- stages: 4 -->
 ### PR Checklist
@@ -1494,14 +1476,14 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 - Mix [Stage X] and [Phase X] (they serve different purposes)
 
 <!-- stages: 2,3 -->
-### Marker Distinction (CRITICAL)
+### Marker Distinction
 
 | Marker | Scope | Example |
 |--------|-------|---------|
 | `[Stage Xa-z]` | SST3 workflow ONLY | `[Stage 1] Issue Enforcement Validation` |
 | `[Phase Xa-z]` | Project hierarchical work | `[Phase 1a] Database Schema Design` |
 
-When you see `[Stage X]`, it's SST3 process work. `[Phase X]` is project feature work. NEVER mix.
+When you see `[Stage X]`, it's SST3 process work. `[Phase X]` is project feature work. Do not mix them.
 
 **When to Use**: Sequential phases (`[Phase 1a]`, `[Phase 1b]`), sub-phases with letters/numbers. Skip markers for standalone features, simple bugs, single-issue implementations.
 
@@ -1513,22 +1495,22 @@ When you see `[Stage X]`, it's SST3 process work. `[Phase X]` is project feature
 <!-- stages: 4 -->
 ### PR Linking Convention
 
-**ALWAYS use**: `Related to #X`
-**NEVER use**: `Closes #X`, `Fixes #X`
+**Use**: `Related to #X`
+**NEVER use**: `Closes #X`, `Fixes #X` (they auto-close the Issue on merge, before user review)
 
 **Reason**: Issues closed manually after user review, not auto-closed on merge. Prevents premature closure.
 
 **Enforcement**: PR template pre-fills "Related to #". Verification Loop verifies format.
 
 <!-- impact-roi-carve-out -->
-**NEVER force push to main/master**
+**NEVER force push to main/master** (irreversible: it overwrites commits other agents already pushed)
 
 <!-- stages: 2,5 -->
 ## Checklist Enhancement Process
 
 **Principle**: Enforcement gaps → add checkboxes to workflow checklists, not explanatory paragraphs. Checkboxes force execution; explanations get skipped.
 
-**Process**: Identify gap → add direct actionable checkbox to appropriate stage → reference STANDARDS.md for detail.
+**Process**: Identify gap → name the rule the new checkbox replaces (`replaces: <rule>`, or `replaces: nothing: <why no existing rule covers it>`) → add direct actionable checkbox to appropriate stage, deleting or rewriting the replaced rule in the same commit (its PoW pastes a grep showing the old rule text is gone) → reference STANDARDS.md for detail.
 - ✓ `[ ] Verify: Components follow single responsibility (Modularity - STANDARDS.md)`
 - ✗ Adding 5 paragraphs explaining modularity to stage file
 
@@ -1562,7 +1544,7 @@ When you see `[Stage X]`, it's SST3 process work. `[Phase X]` is project feature
 
 Do not stop mid-work to ask permission, wait for confirmation, or "check in" when there is no real blocker. The run-length is the work, not the session — keep going until the task is genuinely done; never give up half-way and never bounce a question the goal already answers. Stop only when one of these is actually true:
 
-1. **Context approaching ~50% remaining** (~500K of 1M, ~100K of 200K). On long / multi-phase work, when remaining nears ~50% the agent AUTOMATICALLY runs `/handover` (writes the resume snapshot), posts a checkpoint, then compacts and CONTINUES post-compact — it does NOT wait for the operator to decide. Never operate below 50% remaining. **Near-completion exemption:** if a task is ~2-3 turns from done at ~51% remaining, finish it rather than pay the reload to protect a floor it will never reach. Short tasks never reach 50% remaining, so the trigger is moot for them.
+1. **Context approaching ~50% remaining** (~500K of 1M, ~100K of 200K). On long / multi-phase work, when remaining nears ~50% the agent writes the handover (`/handover`), posts a checkpoint and stops with `Needs you: /compact` (the agent cannot run /compact itself); after the compact it re-reads and continues without being asked. Never operate below 50% remaining. **Near-completion exemption:** if a task is ~2-3 turns from done at ~51% remaining, finish it rather than pay the reload to protect a floor it will never reach. Short tasks never reach 50% remaining, so the trigger is moot for them.
 <!-- impact-roi-carve-out -->
 2. **Irreversible destructive action** needs explicit user consent (force-push, `rm -rf`, `DROP TABLE`, branch deletion, overwrites of uncommitted work).
 3. **Genuinely stuck** after investigation — not as a first-response-to-friction reflex.
@@ -1649,7 +1631,7 @@ BOTH say so in the line, with the alternative reading spelled out:
   for weeks after any new model ships. Understates headroom up to 5x.
 
 A line with NO caveat came from an authoritative source (an explicit marker, or
-Haiku, which has no 1M variant). Treat the tokens as fact and the percentage as the
+Haiku 4.5 or older, which is always 200K). Treat the tokens as fact and the percentage as the
 better of two hypotheses. If you get `cannot measure`, or no line at all, say the
 context cannot be measured. Substituting the injected counter is the one move this
 whole section exists to prevent.
@@ -1698,7 +1680,7 @@ Companion to "Default Dispatch Mechanism — the Workflow tool (#514)"; tagged 1
 
 Operator rule, 2026-11-15. The Three-Tier Testing Framework says what KINDS of test a change needs. This section bounds how many are built and how many are run: tests of code a change never touched are not run for it.
 
-- **Build for what real inputs do.** Write tests for the behaviour the change adds or alters, on the inputs a real user or system sends, in each tier that has a surface. Write no test for an edge case that needs a chain of unlikely events or an input no shipped path sends, unless its consequence is money loss, data loss or a security hole (`stage-4/ralph-review.md` "The three kinds of finding"). A missing test for such a case is not a gap. Mutation tables, class ledgers and adversarial corpora are for a guard on money, data loss, security or a customer-facing figure, or when the operator asks; elsewhere the proof of a fix is one test that fails when the fix is reverted.
+- **Build for what real inputs do.** Write tests for the behaviour the change adds or alters, on the inputs a real user or system sends, in each tier that has a surface. Write no test for an edge case that needs a chain of unlikely events or an input no shipped path sends, unless its consequence is money loss, data loss or a security hole (`stage-4/ralph-review.md` "The three kinds of finding"). A missing test for such a case is not a gap. Mutation tables, class ledgers and adversarial corpora are for a guard on money, data loss, security or a customer-facing figure, or when the operator asks; elsewhere the proof of a fix is one test that fails when the fix is reverted (`stage-4/ralph-review.md` "Proof of a fix").
 - **Run what covers the change.** At every gate (phase commit, fix cycle, Gate 1, Stage 5) run the tests that cover the files the change touches: the tests that import, call or read a touched file, and the sample run or E2E that crosses the touched path. Do not run, or wait on, tests of code the change does not touch.
 - **The whole suite runs only when** the change touches something most tests depend on (shared fixtures, the test-runner config, a library the suite imports), or a touched file cannot be mapped to its tests (say so before the run), or the operator asks.
 - **A repo gate that runs every test on every commit or push is a fault in that repo.** Fix it to select by changed path (a path nothing maps runs everything). When a commit or push is due before the gate can be fixed, tell the operator the wait and what it buys before starting it; never bypass a hook. Push one ref per command: several refs in one push run the push hooks once per ref.

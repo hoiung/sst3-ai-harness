@@ -8,7 +8,7 @@
 #             ~/handover/current-task-<repo>.txt, if present
 #         (b) active Issue (number, title, labels) + its OPEN acceptance criteria,
 #             picked out of the body inside `gh issue view --json ...,body --jq`
-#         (c) Reading Confirmation Checklist literal text
+#         (c) the post-compact reading checklist
 #         (d) post-compact mandatory re-read directive
 #       Live mode puts (d) and (c) first, then (a), then (b), and cuts the open-AC
 #       list (then, only if still needed, the task) to stay under Claude Code's
@@ -97,6 +97,9 @@ sst3_scrub_git_env
 HOOK_RAW=""
 if [[ ! -t 0 ]]; then HOOK_RAW="$(cat 2>/dev/null || true)"; fi
 EVENT_CWD="$(printf '%s' "$HOOK_RAW" | jq -r 'if type=="object" then (.cwd // empty) else empty end' 2>/dev/null || printf '')"
+# startup | resume | clear | compact. The task pointer is per repository, not per session,
+# so on a fresh start its task can belong to another session.
+EVENT_SOURCE="$(printf '%s' "$HOOK_RAW" | jq -r 'if type=="object" then (.source // empty) else empty end' 2>/dev/null || printf '')"
 WORK_CWD="${EVENT_CWD:-$PWD}"
 [[ -d "$WORK_CWD" ]] || WORK_CWD="$PWD"
 
@@ -170,7 +173,7 @@ if [[ -n "$ISSUE_NUM" ]]; then
   fi
 fi
 
-# (c) Reading Confirmation Checklist — literal text per CLAUDE.md.
+# (c) The post-compact reading checklist.
 # 7 items (dotfiles#528 AC 1.2): the post-compact full-re-read mandate (handover + active
 # /Leader stage line-by-line) is the operator's #1-emphasis fix — it must appear in the
 # checklist the agent re-enters with, not only in the prose directive (d).
@@ -188,9 +191,15 @@ READ_CHECKLIST_JSON="$(jq -nc --arg taskfile "$TASK_FILE" '[
 # dotfiles#528 AC 1.1: two explicit clauses added (handover-in-full + active /Leader stage
 # line-by-line) — the operator's #1-emphasis fix. Multi-line so each clause is its own line:
 # clause (a) matches `handover.*full`, clause (b) matches `line-by-line` (AC-1.1 verify >=2).
+TASK_LABEL="Operator task: "
+if [[ "$EVENT_SOURCE" == "startup" || "$EVENT_SOURCE" == "clear" ]]; then
+  POST_COMPACT_DIRECTIVE="New session: no compact has happened. The task below is the last handover written in this repository and may belong to another session: work on what the user asks in this session, and use $TASK_FILE only when it is the same work."
+  TASK_LABEL="Last handover in this repo (may be another session's): "
+else
 POST_COMPACT_DIRECTIVE="Post-compact recovery: re-read CLAUDE.md + STANDARDS.md + ANTI-PATTERNS.md + WORKFLOW.md + active Issue. Do NOT resume from memory — a pre-compact read does NOT survive a compact; memory is diluted and files change.
 If $TASK_FILE is present, read the named handover file in full (the whole handover, line-by-line) before the first action — do not skim, do not assume it is already read.
 Re-read the active /Leader stage section of .claude/commands/Leader.md line-by-line; only then resume, having re-read it."
+fi
 
 # Build the additionalContext object. The gh reply arrives on stdin and the task through
 # --rawfile, so neither is a command-line argument whatever its size.
@@ -235,7 +244,7 @@ CTX_CAP=10000     # Claude Code's additionalContext limit (code.claude.com/docs/
 CTX_MARGIN=500    # headroom: jq counts code points, Claude Code counts UTF-16 units
 FLAT=""
 if [[ -n "$CTX_OBJ" ]]; then
-  FLAT="$(printf '%s' "$CTX_OBJ" | jq -r --argjson cap "$CTX_CAP" --argjson margin "$CTX_MARGIN" '
+  FLAT="$(printf '%s' "$CTX_OBJ" | jq -r --argjson cap "$CTX_CAP" --argjson margin "$CTX_MARGIN" --arg tlabel "$TASK_LABEL" '
     ("=== SST3 Session Context ===\n"
      + "Directive: " + .post_compact_directive + "\n"
      + "Mandatory reading:\n" + (.reading_checklist | map("  - " + .) | join("\n")) + "\n") as $head
@@ -244,7 +253,7 @@ if [[ -n "$CTX_OBJ" ]]; then
     | (if .operator_task == "" then "(none captured)" else .operator_task end) as $task
     | "\n(cut to fit the context limit: read the rest in the pointer file named in the Directive)" as $task_cut
     | "  +99999 more: read the Issue\n" as $more_reserve
-    | ($cap - $margin - ($head | length) - ("Operator task: \n" | length)
+    | ($cap - $margin - ($head | length) - (($tlabel + "\n") | length)
        - ($issue | length) - ($more_reserve | length)) as $task_room
     | (if ($task | length) > $task_room
          then $task[0:([($task_room - ($task_cut | length)), 0] | max)] + $task_cut
@@ -259,7 +268,7 @@ if [[ -n "$CTX_OBJ" ]]; then
                  else .full = true end)
                | {kept, more: (($lines | length) - (.kept | length))})
        end) as $fit
-    | $head + "Operator task: " + $task_out + "\n" + $issue
+    | $head + $tlabel + $task_out + "\n" + $issue
       + ($fit.kept | join(""))
       + (if $fit.more > 0 then "  +\($fit.more) more: read the Issue\n" else "" end)')"
 fi

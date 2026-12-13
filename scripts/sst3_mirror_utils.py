@@ -369,7 +369,7 @@ _MEMORY_REF_RE = re.compile(r"`memory/[a-z0-9_]+\.md`")
 # `### ` or `## ` heading. Multi-line MUST come BEFORE per-line patterns.
 # dotfiles#552 Phase 2 — the lookahead MUST also stop at a `<!-- stages: N -->`
 # tag comment. Without it the lazy match ran past the block's own end and
-# swallowed the tag comment belonging to the NEXT heading (WORKFLOW.md:143,
+# swallowed the tag comment belonging to the NEXT heading (WORKFLOW.md:117,
 # `<!-- stages: 4 -->`). That section then lost its stage-4 tag in the mirror
 # only, fell through to tag inheritance, and surfaced at stage 5 instead --
 # so the public mirror emitted `## Verification Loop`, `### Stage 3 — Triple-

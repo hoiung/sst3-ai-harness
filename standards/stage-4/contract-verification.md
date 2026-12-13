@@ -1,7 +1,7 @@
 <!-- stages: 4 -->
 # Contract Verification — Stage-4 Canonical
 
-Three contracts every component MUST honour (Issue #1407 post-mortem).
+Three contracts every component honours (Issue #1407 post-mortem).
 
 <!-- stages: 4 -->
 ## The three contracts

@@ -1,7 +1,7 @@
 <!-- stages: 4 -->
 # Mutation Verification — Stage-4 Canonical (#567)
 
-**Scope: opt-in.** This spec applies only to a guard protecting money, data loss, security or a customer-facing figure, or when the operator asks (`ralph-review.md` "Proof of a fix"; money = code that moves real money or places live orders, not exploration, paper or lab code). Everywhere else the proof of a fix is one test that fails when the fix is reverted, and nothing below is required.
+**Scope: opt-in** (when it applies: `ralph-review.md` "Proof of a fix"). Everywhere else nothing below is required.
 
 THE canonical definition of "every opted-in guard is mutation-verified". The Verification Loop, `three-tier-testing.md`, the Ralph tier checklists, and `ralph-review.md` "Proof of a fix" all POINT here (AP #10 — nothing else restates the spec).
 

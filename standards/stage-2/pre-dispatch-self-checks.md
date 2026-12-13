@@ -59,7 +59,7 @@ Fires when the draft touches a **bootstrap / installer / provisioning script tha
 <!-- stages: 2 -->
 ### Sub-check (m) — repo-gate preflight + baseline disposition
 
-- For every in-scope file, pre-run the repo's OWN commit gates (voice-wrap, secret-scan) and pre-plan any exemption/allowlist remediation inside the AC body. <!-- c4:T12 --> A build-dependent predicate is measured on built or served output (issue-draft step 4e).
+- For every in-scope file, pre-run the repo's OWN commit gates (voice-wrap, secret-scan) and pre-plan any exemption/allowlist remediation inside the AC body.
 - When an AC authors a whole-file gate globbing "all changed files", baseline-scan the REAL candidate set and give each pre-existing violation in unrelated files an explicit disposition.
 - For execution-path Issues, record which test tiers are environment-gated (conftest markers/skips).
 

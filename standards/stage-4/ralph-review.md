@@ -1,26 +1,27 @@
 <!-- stages: 4 -->
 # Ralph Review — Stage-4 Canonical
 
-Three-tier code-delivery verification: Haiku surface → Sonnet logic → Opus deep. Sequential (not parallel). One round: each tier reviews the whole diff ONCE.
+Code-delivery verification: Implement → preflight script → Sonnet → Opus. Two review tiers, named by model, sequential (not parallel). One round: each tier reviews the whole diff ONCE. This file is the one statement of the flow; the other sites point here.
 
 The bar: simple code that works reliably for the inputs that really arrive. Not coverage of every conceivable case.
 
 <!-- stages: 4 -->
-## Tier sequence
+## Preflight, then the tiers
+
+**Preflight** (the mechanical checks, run before Sonnet): `bash $SST3/ralph-preflight.sh <worktree> <sha> <issue-number>`, where `<sha>` is the commit the reviewers will be given. It checks the reviewed tree (toplevel, HEAD = `<sha>`, clean), runs doc-lint and doc-links on the diff's changed docs (net-new findings only), requires `#<issue-number>` on every commit subject with no WIP, and refuses an added temp file or debug statement. Exit 0: dispatch Sonnet on that SHA. Exit 1: fix and re-run; each failure is a GAP fixed in place, not a fix cycle. Exit 2: an engine is missing (`<your-dotfiles-clone>/scripts/install.sh`). Sonnet is not dispatched until it exits 0.
 
 | Tier | Model | Lens | Canonical checklist |
 |------|-------|------|---------------------|
-| 1    | `haiku`  | Surface — convention adherence, formatting, no-debug-leftovers | `../../ralph/haiku-review.md` |
-| 2    | `sonnet` | Logic — control flow, contract adherence, test seam | `../../ralph/sonnet-review.md` |
-| 3    | `opus`   | Deep — architecture, cross-cutting, governance drift, wrapper-vs-raw counter-query | `../../ralph/opus-review.md` |
+| Sonnet | `sonnet` | Surface and logic — conventions, control flow, contract adherence, test seam | `../../ralph/sonnet-review.md` |
+| Opus   | `opus`   | Deep — architecture, cross-cutting, governance drift, wrapper-vs-raw counter-query | `../../ralph/opus-review.md` |
 
 Dispatch every tier in the FOREGROUND: `Agent(subagent_type="ralph-review", model=<tier>, run_in_background: false, prompt=…)`. Subagents run in the background by default, and a background dispatch returns at launch with no result. The tier sequence needs each verdict before the next tier starts, and the PostToolUse `Agent` hook that hands the parent its `ralph_restarts` count only has a result to act on for a foreground dispatch.
 
 <!-- stages: 4 -->
 ## Shared blocks (#498 Cut #10)
 
-The three checklists `_*.md` shared blocks live in `../../ralph/`:
-- `_wrapper-lane-preconditions.md` — wrapper-lane invocability + AP #19 `mcp_graph_available` rule.
+The tier checklists' `_*.md` shared blocks live in `../../ralph/`:
+- `_wrapper-lane-preconditions.md` — wrapper-lane invocability + the AP #19 fallback-evidence rule.
 - `_bash-output-discipline.md` — `tee-run.sh` wrap checkbox (#406 F4.9).
 - `_doc-only-exemption.md` — doc-only PR exemption + #484 W6.3 doc-lane / sync-lane diff-trigger exceptions.
 - `_fallback-clause.md` — retry-aware, evidence-required fallback clause.
@@ -40,7 +41,6 @@ Every finding is exactly one kind. The reviewer proposes the kind; the main agen
 - A RARE EDGE CASE whose consequence is money loss, data loss or a security hole is a PRODUCTION FAULT.
 - A GAP fix must not change what a real input gets; the test suite confirms it. A repaired or new test that fails on shipped code is a PRODUCTION FAULT.
 - A PRODUCTION FAULT outside the diff (pre-existing) is fixed in this Issue as a fix cycle. A "pre-existing" or "unchanged" claim needs an executed before/after run at both tips (base and branch), output pasted.
-- <!-- c4:T65 --> A finding against a test-policing guard (a test whose subject is another test, not production code) is a GAP.
 - A finding about code the agent added in-loop that no AC asks for is recorded, not fixed in-loop.
 - A reviewer that skipped a required check (wrapper lane, run sentinel, counter-query) is re-dispatched. That is not a finding about the diff.
 - A finding that a limit is missing on coverage (pages, items, areas or results read) or on flat-rate Claude subscription usage is rejected, with STANDARDS.md "Caps and limits" as the reason. A limit the diff keeps with no reason written beside it is a GAP.
@@ -71,7 +71,7 @@ A third production fault is NOT a third fix cycle. Signal `bash ~/.claude/hooks/
 - PASS: the remaining tiers run. Any further production fault is STOP.
 - FAIL, or the fix agent cannot be dispatched: STOP.
 
-**STOP is a report to the operator, never a silent abandon**: every outstanding finding with its kind, what was tried, and the question ship or fix. No class sweep, no second escalation, no further cycle.
+**STOP is a report to the operator, never a silent abandon**: every outstanding finding with its kind, what was tried, and the question ship or fix. No class sweep, no second escalation, no further cycle. If the operator answers fix, that is rework (below), with no counter signal: the counter refuses one.
 
 <!-- stages: 4 -->
 ## Proof of a fix
@@ -81,7 +81,7 @@ Default: one test that fails when the fix is reverted. Run it both ways and past
 Mutation tables and class ledgers (`mutation-verification.md`, `../../templates/class-ledger-template.md`) are opt-in: only for a guard protecting money, data loss, security or a customer-facing figure, or when the operator asks. Money = code that moves real money or places live orders; exploration, paper and lab code is not. Where a ledger exists, every tier RUNS its enumerators instead of re-deriving the class.
 
 <!-- stages: 4 -->
-## On PASS (all 3)
+## On PASS (both tiers)
 
 Proceed to Verification Loop (Gate 1). Ralph PASS verifies code DELIVERY against the Issue's Acceptance Criteria; it does NOT substitute for Stage 5 adversarial audit (TB-3 N36 — different lens, different class of findings).
 
@@ -93,28 +93,28 @@ Proceed to Verification Loop (Gate 1). Ralph PASS verifies code DELIVERY against
 - **In-flight Issues**: an Issue mid-loop under the earlier rule switches at its next fix. Its count carries over; at 2 or more, the next production fault goes to the fix agent.
 
 <!-- stages: 4 -->
-## Tier 3 wrapper-vs-raw counter-query
+## Opus wrapper-vs-raw counter-query
 
-When any Tier-3 finding depends on `sst3-code-*.sh` output, Opus dispatches ≥1 raw-tool counter-query subagent on the same target before signing PASS and records the recall delta + reconciliation in its review comment. A skipped counter-query means Opus is re-dispatched.
+When any Opus finding depends on `sst3-code-*.sh` output, Opus dispatches ≥1 raw-tool counter-query subagent on the same target before signing PASS and records the recall delta + reconciliation in its review comment. A skipped counter-query means Opus is re-dispatched.
 
 <!-- stages: 4 -->
 ## Counter
 
-`claude/hooks/sst3-ralph-restart-counter.sh` OBSERVES; the main agent ENFORCES. No hook can redirect a dispatch. The counter cannot see a fix cycle or an escalation for itself (every tier dispatches under one agent type), so unsignalled the count stays 0.
+`claude/hooks/sst3-ralph-restart-counter.sh` holds the limit for signalled cycles: a `--restart` past the bound or after the escalation, and a second `--escalate` in the stage, are refused with exit 7 and change nothing. The refusal names the next step: "limit reached: signal --escalate and dispatch the one ralph-fixer", or "terminal: stop and report every outstanding finding to the operator". An unsignalled cycle is still invisible: the counter cannot see a fix cycle or an escalation for itself (every tier dispatches under one agent type), so unsignalled the count stays 0.
 
 - `--restart` at each fix cycle. Bound: `SST3_RALPH_RESTART_BOUND`, default 2.
-- `--escalate` when the fix agent is dispatched. It is terminal: a `--restart` after it is a breach, reported as such.
+- `--escalate` when the fix agent is dispatched. It is terminal: a `--restart` after it is refused (exit 7).
 - `--stage5` at the start of each Stage-5 round.
 - `--get` for the checkpoint line `ralph_restarts: N` (N = fix cycles; the field name is parsed by scripts and stays).
 
 <!-- stages: 4 -->
 ## Where this rule is restated (sweep them together, AP #24)
 
-`.claude/commands/Leader.md`, `.claude/commands/SST3-solo.md`, `CLAUDE.md` + `../../templates/CLAUDE_TEMPLATE.md` (and every consumer `CLAUDE.md`), `../../workflow/WORKFLOW.md`, `ralph/README.md` + the three tier checklists, `.claude/agents/ralph-review.md` + `.claude/agents/ralph-fixer.md`, `../../templates/{issue-template,chat-handover,leader-feedback-template,user-review-checklist}.md`, `../../standards/stage-4/per-stage-feedback-capture.md`, `../../standards/stage-5/post-implementation-review-procedure.md`, the messages in `claude/hooks/sst3-subagent-result-parser.sh` and `claude/hooks/sst3-ralph-restart-counter.sh`, the plugin copies (`.claude/plugin-staging/ralph-review-trio/`, `.claude/skills/design-fidelity/.claude-plugin/`) and the hand-pinned mirror copies named in `SST3/drift-manifest.json`. Changing the bound constant alone changes nothing an agent reads.
+`.claude/commands/Leader.md`, `.claude/commands/SST3-solo.md`, `CLAUDE.md` + `../../templates/CLAUDE_TEMPLATE.md` (and every consumer `CLAUDE.md`), `../../workflow/WORKFLOW.md`, `ralph/README.md` + the tier checklists, `.claude/agents/ralph-review.md` + `.claude/agents/ralph-fixer.md`, `../../templates/{issue-template,chat-handover,leader-feedback-template,user-review-checklist}.md`, `../../standards/stage-4/per-stage-feedback-capture.md`, `../../standards/stage-5/post-implementation-review-procedure.md`, the messages in `claude/hooks/sst3-subagent-result-parser.sh` and `claude/hooks/sst3-ralph-restart-counter.sh`, the plugin copies (`.claude/plugin-staging/ralph-review-trio/`, `.claude/skills/design-fidelity/.claude-plugin/`) and the hand-pinned mirror copies named in `SST3/drift-manifest.json`. Changing the bound constant alone changes nothing an agent reads.
 
 <!-- stages: 4 -->
 ## Cross-references
 
 - `.claude/commands/Leader.md` Stage 4 step 7 — the operator-facing Ralph trigger.
-- `../../ralph/{haiku,sonnet,opus}-review.md` — per-tier canonical checklists.
-- `../docs/research/model-selection-haiku-4-5.md` — model-selection rationale.
+- `../../ralph/sonnet-review.md`, `opus-review.md` — per-tier canonical checklists; `scripts/ralph-preflight.sh` — the preflight.
+- `../docs/research/unhobbling-harnesses-2026-12-11/research.md` — tier-split data (per-tier FAIL yield, leg y1; decision D1).

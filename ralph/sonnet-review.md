@@ -1,10 +1,10 @@
-# Tier 2: Sonnet Review (Logic Checks)
+# Sonnet Review (Surface and Logic Checks)
 
 > **PLANNING MODE ONLY**: You are a REVIEWER. Do NOT write code, do NOT edit files, do NOT make commits. Your ONLY job is to verify and report findings. **Reviewer Isolation (#555 Phase 3):** any formatter/linter you invoke MUST run in its read-only check form (`cargo fmt -- --check`, `ruff format --check` — never the mutating form), and you must NEVER run a mutating git op (merge/checkout/stash/rebase/reset) — inspect the worktree read-only, so a review pass can never pollute the main agent's Gate-2 index.
 >
-> **Scoring (canonical: `../standards/stage-4/ralph-review.md` "The three kinds of finding"):** a checklist line marked FAIL means that item is not met. Report each unmet item as a finding with its kind: PRODUCTION FAULT (name the input a real user or system sends and the wrong result), GAP, or RARE EDGE CASE. The TIER verdict is FAIL only when a PRODUCTION FAULT stands; with only GAPs and RARE EDGE CASEs it is PASS, each listed with its kind. A check you could not run (engine missing, sentinel absent) is reported as could-not-look, never as a pass. The bar is simple code that works reliably for the inputs that really arrive.
+> **Scoring (canonical: `../standards/stage-4/ralph-review.md` "The three kinds of finding"):** a checklist line marked FAIL means that item is not met. Report each unmet item as a finding; its kind and the tier verdict follow your agent file's "Kind" section. A check you could not run (engine missing, sentinel absent) is reported as could-not-look, never as a pass. The bar is simple code that works reliably for the inputs that really arrive.
 >
-> **STEP-0 tree-lock (MANDATORY first action):** subagents START in the main clone, which is a DIFFERENT, stale tree from the implementing agent's worktree — a review run there returns a false verdict against the wrong code. Before ANY check: run `git rev-parse --show-toplevel`, paste its output in your RESULT block, and confirm it matches the worktree path the dispatcher named; prefix every shell command with `cd <worktree> && `; verify the dispatcher-supplied tree FINGERPRINT (a file- or test-count true only in the worktree) and STOP with verdict FAIL "wrong tree" on any mismatch. A dispatch prompt that names no worktree path or fingerprint is itself a finding.
+> **STEP-0 tree-lock (first action):** subagents START in the main clone, which is a DIFFERENT, stale tree from the implementing agent's worktree — a review run there returns a false verdict against the wrong code. Before ANY check: run `git rev-parse --show-toplevel`, paste its output in your RESULT block, and confirm it matches the worktree path the dispatcher named; prefix every shell command with `cd <worktree> && `; verify the dispatcher-supplied tree FINGERPRINT (a file- or test-count true only in the worktree) and STOP with verdict FAIL "wrong tree" on any mismatch. A dispatch prompt that names no worktree path or fingerprint is itself a finding.
 >
 > **Class-ledger precondition (opt-in ledgers only):** if `SST3-metrics/class-ledger/ledger-<repo>-<issue>.md` exists (the dispatcher names the path), RUN each ledger row's enumerator from the work-repo root and compare its recorded count — do NOT re-derive closed classes by reading. Count drift = FAIL (the enumerator is wrong or the class re-opened). A valid NEW finding is either a genuinely new class, or evidence a ledger enumerator is wrong; re-reporting a ledgered class's instances is not a finding. Canonical: `../standards/stage-4/ralph-review.md` + `standards/stage-4/mutation-verification.md`.
 
@@ -20,8 +20,7 @@ Medium-depth logic validation.
 - [ ] **PREREQUISITE**: Read the full Issue body line-by-line BEFORE this section. The Issue body is the source of truth for scope.
 - [ ] Implementation matches Issue scope exactly; no scope drift; no scope shortfall; all phases per Acceptance Criteria
 
-### Governance — Checkbox-MCP Coverage Gate (AP #20)
-- [ ] **Governance enforcement gate**: run `mcp__github-checkbox__get_issue_checkboxes` on the issue and cross-reference against phase completions. **Any phase-complete-but-checkbox-unchecked state = FAIL (AP #20 violation)**. If the tool is deferred, load via `ToolSearch(select:mcp__github-checkbox__get_issue_checkboxes)` per STANDARDS.md "MCP Tool Schema Loading". Canonical: AP #20, tool-selection-guide.md Example 2.
+**AP #20 checkbox coverage** is not re-checked by this tier: the Gate 1 check owns it (`../workflow/WORKFLOW.md` Verification Loop "Checkbox-MCP coverage gate").
 
 ### Fail Fast Policy / Observability (AP #12)
 - [ ] No silent fallbacks, no fake defaults, no swallowed exceptions; error messages actionable
@@ -40,17 +39,17 @@ Medium-depth logic validation.
 - [ ] Every new public function/method: name test file importing + invoking it (`grep -rnE 'from <new-module> import|<new-module>\\.<callable>' tests/`). Empty grep on new public callable = FAIL.
 - [ ] Every new response-payload field (API/JSON/dict key): name test asserting field presence + value (`grep -rnE '<field-name>' tests/`). Field with no test = FAIL.
 - [ ] Every new config key (YAML/env/dict): name test exercising read path (`grep -rnE '<config-key>' tests/`). Config read with no test = FAIL.
-- [ ] **All-3-RUN gate — Unit Tier (dotfiles#528)**: the Unit Tier test EXISTS (file:line) **AND RAN (pass evidence) this change — not scope-skipped**. Record `U=<pass|fail|structural-inapplicable:reason>` in the required tier-evidence line (canonical: STANDARDS.md "Three-Tier Testing Framework"). When unsure whether the tier is structural-inapplicable, RUN it (escalate-on-doubt, mirrors STANDARDS.md run-procedure step 5).
+- [ ] **All-3-RUN gate — Unit Tier (dotfiles#528)**: the Unit Tier test EXISTS (file:line) **AND RAN (pass evidence) this change** (the tests that cover what the change touches; STANDARDS.md "Three-Tier Testing Framework"). Record `U=<pass|fail|structural-inapplicable:reason>` in the required tier-evidence line (canonical: STANDARDS.md "Three-Tier Testing Framework"). When unsure whether the tier is structural-inapplicable, RUN it (escalate-on-doubt, mirrors STANDARDS.md run-procedure step 5).
 
 ### Code Reuse / Codebase Hygiene
 - [ ] Searched codebase before creating new modules (Glob/Grep/Explore) — **evidence required**: 2-3 grep patterns or Glob queries actually run + result counts
 - [ ] No duplicate modules created; references existing modules where applicable
-- [ ] No dead/obsolete/orphaned code (failed/rescoped approaches); no commented-out "old" code; no unused imports; no leftover temp/WIP patterns
+- [ ] No dead/obsolete/orphaned code (failed/rescoped approaches); no commented-out "old" code; no unused imports; no leftover temp/WIP patterns or debugging `console.log`/`print`
 - [ ] **For doc-only PRs touching a skill canonical or CLAUDE.md-referenced file (AC 5.4)**: verify every CLAUDE.md / SKILL.md / README.md statement that mentions the touched file or category is still accurate post-merge (counts, filenames, "N reports", section names, behaviour descriptions) — a doc edit that shifts what a referenced file contains silently staled the pointer.
 
 ### STANDARDS.md Violation Scan — Logic (per-tier escalation lens)
 
-> Categories canonical in [`_common-culprits.md`](_common-culprits.md). Sonnet's logic lens: trace code paths for each category at trace-level depth.
+> Categories canonical in [`_common-culprits.md`](_common-culprits.md). Sonnet's lens: the surface and logic columns (no separate surface tier runs) — trace code paths for each category at trace-level depth.
 
 - [ ] **5-culprits trace-level audit**: same calculation logic in multiple files / inline math depending on business rules / R-multiples + thresholds + retry counts + timeout values + buffer sizes in code / functions never called + imports never used + feature flags for completed features / `.get(key, {})` chains hiding missing data + empty handlers + `or default` masking config errors. For each: extract candidate? Co-located YAML config? Call graph traced? Loud failure on error path?
 
@@ -73,7 +72,7 @@ Medium-depth logic validation.
 
 > Workflow Tier — assembled engine runs, wiring/cross-module propagation works. Canonical: STANDARDS.md "Three-Tier Testing Framework" → Workflow Tier; AP #18.
 
-- [ ] **All-3-RUN gate — Workflow Tier (dotfiles#528)**: the Workflow Tier test EXISTS (file:line) **AND RAN (pass evidence) this change — not scope-skipped**. A change touching pipeline / backtest / SL1 / SL2 / orchestration / CLI-wiring / cross-module function-arg propagation → the AP #18 real-CLI sample below IS the Workflow Tier (next two checkboxes mandatory); a change with no such surface still RUNS its workflow/integration coverage. Record `W=<pass|fail|structural-inapplicable:reason>` — `structural-inapplicable` only when there is genuinely no cross-unit surface (rare), never the superseded "just a unit fix, skip it".
+- [ ] **All-3-RUN gate — Workflow Tier (dotfiles#528)**: the Workflow Tier test EXISTS (file:line) **AND RAN (pass evidence) this change** (the tests that cover what the change touches; STANDARDS.md "Three-Tier Testing Framework"). A change touching pipeline / backtest / SL1 / SL2 / orchestration / CLI-wiring / cross-module function-arg propagation → the AP #18 real-CLI sample below IS the Workflow Tier (next two checkboxes mandatory); a change with no such surface still RUNS its workflow/integration coverage. Record `W=<pass|fail|structural-inapplicable:reason>` — `structural-inapplicable` only when there is genuinely no cross-unit surface (rare), never the superseded "just a unit fix, skip it".
 - [ ] If in-scope: real-CLI sample invocation evidence — log file path (e.g. `logs/sample_<issue>_validation.log`) OR Issue comment with exit code + DB row-count + contamination-audit verdict. Exit code 0 alone NOT sufficient (exit-0 with zero rows is a known regression). Proof: rows landed + downstream consumers succeeded.
 - [ ] If in-scope: mocks use explicit `call_args.kwargs["<key>"] == <expected>` assertions — NOT `**kwargs`-swallowing mocks that pass regardless of propagation.
 
@@ -81,7 +80,7 @@ Medium-depth logic validation.
 
 > E2E Tier — whole system passes a driving test end-to-end. Canonical: STANDARDS.md "Three-Tier Testing Framework" → E2E Tier; AP #26.
 
-- [ ] **All-3-RUN gate — E2E Tier (dotfiles#528)**: the E2E Tier test EXISTS (file:line) **AND RAN (pass evidence) this change — not scope-skipped**; *sized* to scope (whole-system / cross-repo contract / orchestration / persistent-state spanning pipeline / real downstream consumer → real-system verification, next checkbox mandatory; unit/workflow-scoped change → a small backtest or an actual execution change + cleanup that drives the changed path end-to-end). Record `E2E=<pass|fail|structural-inapplicable:reason>` — `structural-inapplicable` only when there is genuinely no end-to-end surface, never the superseded "Unit/Workflow-only, skip it".
+- [ ] **All-3-RUN gate — E2E Tier (dotfiles#528)**: the E2E Tier test EXISTS (file:line) **AND RAN (pass evidence) this change** (the tests that cover what the change touches; STANDARDS.md "Three-Tier Testing Framework"); *sized* to scope (whole-system / cross-repo contract / orchestration / persistent-state spanning pipeline / real downstream consumer → real-system verification, next checkbox mandatory; unit/workflow-scoped change → a small backtest or an actual execution change + cleanup that drives the changed path end-to-end). Record `E2E=<pass|fail|structural-inapplicable:reason>` — `structural-inapplicable` only when there is genuinely no end-to-end surface, never the superseded "Unit/Workflow-only, skip it".
 - [ ] If in-scope: E2E/system verification evidence — exercised against real system (real DB + real downstream consumer + live invocation), not component-isolated sample. Proof: downstream consumer accepted real contract; system produced intended result end-to-end.
 - [ ] **Rendered pages (dotfiles#583)**: for a change a person sees rendered, the pictures of every touched page at each declared viewport (the repo's `.design-fidelity.json` `viewports`; default desktop 1440 + phone 390; a fixed-size output at its true size) exist (PNG paths in the evidence, each on disk and newer than the page's last change), what each showed is recorded (cut, overlapping or badly wrapped text, alignment, wrong sums, missing details, anything hard to use: found and fixed, or none), and you open each picture with Read and confirm the record. Missing or unread pictures = GAP; a visible cut, overlap or wrong sum on a shipped page = PRODUCTION FAULT (its input is the page and viewport). Rule: STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3; gate: `claude/hooks/sst3-page-review.sh`.
 
@@ -107,7 +106,7 @@ Medium-depth logic validation.
 - [ ] For each modified function: outgoing-call audit (callees) — `bash $SST3/sst3-code-callees.sh <function_name> <lang>` → list every callee; verify contract handled (null-safety, config access, signature compatibility). Unsupported language → dispatch semantic subagent.
 - [ ] `bash $SST3/sst3-code-search.sh '<pattern>' <lang>` for duplicate implementations: search for new calculation/parsing/schema-handling logic — confirm not already existing.
 - [ ] **Sync-lane (diff-triggered)** per [`_doc-only-exemption.md`](_doc-only-exemption.md) — run `sst3-sync-related-code.sh` / `sst3-doc-frontmatter.sh` if `docs/research/*` changed.
-- [ ] **AP #19 under-use + over-trust check**: every subagent RESULT block starts with `mcp_graph_available: yes|no` per [`_wrapper-lane-preconditions.md`](_wrapper-lane-preconditions.md). If wrapper-lane used, one result spot-checked by reading source — record spot-check file:line in RESULT.
+- [ ] **AP #19 under-use + over-trust check**: a subagent that skipped the wrapper lane shows fallback evidence per [`_wrapper-lane-preconditions.md`](_wrapper-lane-preconditions.md). If wrapper-lane used, one result spot-checked by reading source — record spot-check file:line in RESULT.
 
 ### Security Lane (SEC) — diff-triggered, shape-gated (#507 AC 2.3)
 
@@ -146,4 +145,4 @@ Output: `<promise>SONNET_PASS</promise>`, then every GAP and RARE EDGE CASE with
 1. List failed items with evidence of failure
 2. Specify which Fail Fast/Registry violation found
 3. Do NOT output promise
-4. The main agent runs a fix cycle (fix, test suite, one Sonnet fix check) and the sequence resumes at the next tier — at most 2 fix cycles, then one fix agent, then stop-and-report (canonical: `../standards/stage-4/ralph-review.md`)
+4. The main agent runs a fix cycle (canonical: `../standards/stage-4/ralph-review.md` "Fix cycle")

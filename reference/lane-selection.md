@@ -11,8 +11,6 @@ Default — wrapper-lane is the right call for these query classes:
 - Structural code questions in a supported language (Python, TypeScript,
   TSX, JavaScript, Rust): callers, callees, subclasses, large
   functions, untested-py, blast-radius, dead-code candidates.
-- Audit-trail metadata: file_count + last_updated for Stage 1 + Stage 5
-  wrapper-lane status checkpoints.
 - Cross-document drift: frontmatter validator, related_code path-drift,
   doc-to-code sync, link liveness.
 - Composite Layer-2 audit: `sst3-check.sh --all` + `sst3-code-review.sh`.
@@ -26,13 +24,8 @@ Drop to raw tools (grep / ast-grep direct / find / git log) for:
 - **Engines unavailable** — wrapper exits 127. Use the raw fallback
   recipe in `../docs/guides/code-query-playbook.md` "Raw
   Fallback Recipes" table; record the substitution in your RESULT block.
-- **Cross-validation moments** — the 4 cases enumerated in
-  STANDARDS.md "Raw-tool cross-validation REQUIRED moments":
-    1. Any change to wrapper-lane scripts.
-    2. Any structural query producing zero results (silent-zero check).
-    3. Post-implementation review of changes >100 LOC.
-    4. Subagent RESULT block with `wrapper_invokable: yes` AND
-       `wrapper_invoked: no` without documented reason.
+- **Cross-validation moments** — the 4 cases in STANDARDS.md
+  "Raw-tool cross-validation REQUIRED moments".
 - **Wrapper recall delta >20%** — when wrapper output diverges from raw
   output by more than 20%, treat the wrapper as SUSPECT and dispatch
   matched wrapper+raw subagent pairs for layer 1; reconcile in the

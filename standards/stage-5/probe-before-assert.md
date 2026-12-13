@@ -7,11 +7,7 @@
 <!-- stages: 5 -->
 ## The rule
 
-Before asserting a **contract, parameter mode, endpoint behaviour, file absence, or tool
-availability** — run a live probe command and capture its output inline. Treat absence as an
-*unverified hypothesis*: a `grep` returning nothing proves your grep, not the world. "X is done /
-deployed / met" at Stage 5 is a claim about live state — verify it by reading the live state (ledger
-row, log line, DB value, CI conclusion), not by re-reading the diff that was *supposed* to produce it.
+The rule is ANTI-PATTERNS.md AP #29 "Probe-before-Assert" (Prevention). The recipes below are how to probe each target.
 
 <!-- stages: 5 -->
 ## Per-target probe recipes
@@ -30,7 +26,6 @@ endpoint (a probe must not mutate the system it is probing):
 - `ls <path>` / `test -f <path>` before asserting a file "doesn't exist".
 - Synonym-swept `grep -rn` (multiple spellings) before "no match" — a single narrow pattern proves only
   that spelling is absent (cross-ref AP #14e concept-based grep).
-- <!-- c4:T01 --> The same concept sweep covers every absence or completeness claim.
 - For "tool not installed": run the tool's `--version` (exit 127 = genuinely missing on disk) rather
   than assuming from a stale PATH or memory.
 
@@ -48,7 +43,7 @@ endpoint (a probe must not mutate the system it is probing):
 For "the table has N rows" / "no rows remain in the bad state" / "the data is gone" claims, the
 planner statistics `pg_stat_user_tables.n_live_tup` and `pg_class.reltuples` are ESTIMATES — they
 read 0 or stale on a bulk-loaded-without-`ANALYZE` table and drift between autovacuum runs, so they
-are NEVER load-bearing for a row-existence or row-count assertion. Use an exact `COUNT(*)` (with the
+are never load-bearing for a row-existence or row-count assertion. Use an exact `COUNT(*)` (with the
 `WHERE` predicate that defines the claim) and read its value:
 - `psql -At -c "SELECT COUNT(*) FROM <table> WHERE <predicate>;"` — the authoritative count.
 - A row-existence check can stop early: `SELECT EXISTS (SELECT 1 FROM <table> WHERE <predicate>);`.
@@ -78,7 +73,7 @@ are NEVER load-bearing for a row-existence or row-count assertion. Use an exact 
 <!-- stages: 5 -->
 ### Tool / contract availability inside a swarm
 - A subagent asserting "the graph/wrapper is unavailable" must show the probe (`wrapper --version`,
-  exit code, stderr) — `mcp_graph_available: no` + evidence is a PASS; `no` + no-evidence is a FAIL.
+  exit code, stderr); the claim without that evidence is a FAIL.
 
 <!-- stages: 5 -->
 ## Why absence is the dangerous case

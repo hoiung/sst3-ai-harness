@@ -295,7 +295,7 @@ mcp__github-checkbox__update_issue_checkbox(
 - ✓ After completing each deliverable
 - ✓ After verification passes
 - ✓ After file creation/modification documented
-- ✗ NOT in bulk at stage end
+- ✗ NOT in bulk at stage end, except Tier B meta-checkboxes (`../standards/ANTI-PATTERNS.md` AP #20 "Cadence — two-tier rule")
 - ✗ NOT before work is complete
 
 **Deferred-tool bootstrap**: if `mcp__github-checkbox__*` tools are deferred, load schemas first via `ToolSearch(select:mcp__github-checkbox__update_issue_checkbox,...)` per `../standards/STANDARDS.md` "MCP Tool Schema Loading".
@@ -373,7 +373,7 @@ gh api repos/hoiung/dotfiles/issues/365/dependencies/blocked_by \
 
 ## Decision Tree: Code-Understanding Queries
 
-> **See also**: `lane-selection.md` (#447 Phase 5) for the win-condition heuristic — when to default to wrapper-lane vs drop to raw tools, the 4 cross-validation REQUIRED moments, the 20% recall delta gate, and the empirical validation experiment design pattern.
+> **See also**: `lane-selection.md` (#447 Phase 5) for the win-condition heuristic — when to default to wrapper-lane vs drop to raw tools, the 20% recall delta gate, and the empirical validation experiment design pattern.
 
 For structural code questions (callers, callees, imports, inheritance, blast radius, dead code, large functions, test coverage) the SST3 workflow provides **three layered tools**:
 
@@ -394,9 +394,9 @@ For structural code questions (callers, callees, imports, inheritance, blast rad
 
 Run BEFORE any wrapper-lane call (`$SST3` below is the resolver in Leader.md / SST3-solo.md Guardrails; a bare scripts/ path exits 127 outside the dotfiles clone, c4:T68):
 
-1. Wrapper invocable: `bash $SST3/sst3-code-status.sh` exits 0 and emits valid JSON `{last_updated, file_count, source_languages}`. If exit non-zero (typically exit 127 = inner engine missing), see playbook Install section. The wrapper-lane is stateless — no graph to build, no freshness window.
-2. Target language is supported by the wrapper-lane: Python, TypeScript, TSX, JavaScript, Rust (the five ast-grep is wired for in the wrappers). If not (Markdown, YAML, JSON, SQL, TOML, shell, HTML, Jinja, Dockerfile, Go, Java, etc.) → skip wrapper-lane, use subagents.
-3. Spot-check discipline: read one wrapper result from source before drawing conclusions. "Never Assume — Always Check" applies. `search` is keyword-only — verify with synonym sweep before any "no match" conclusion.
+1. Wrapper exit code: `../standards/STANDARDS.md` "Structural Code Queries" item 1.
+2. Target language is supported by the wrapper-lane: the same section, item 3.
+3. Spot-check discipline (`search` is keyword-only): the same section, items 4-5.
 
 ### Edge-Case Resolutions
 
@@ -414,7 +414,7 @@ Run BEFORE any wrapper-lane call (`$SST3` below is the resolver in Leader.md / S
 
 **Does NOT parse**: Markdown, YAML, JSON, SQL, TOML, shell, HTML, Jinja, Dockerfile, CSS, plain text docs, Go, Java, C#, Ruby, C/C++, Kotlin, Swift, PHP, Solidity (the wrapper-lane covers the 5 languages ast-grep is wired for in the wrappers: Python, TypeScript, TSX, JavaScript, Rust).
 
-**Does NOT answer**: docstring / comment content searches, voice / style / tone analysis, scope-vs-audit alignment, chat-history / opposite-scoping checks, intent / motivation / design-rationale questions, cross-language boundary contracts, cross-document reference integrity, false-positive sweep for confirmed violations, acceptance-criteria prose → code evidence mapping, factual-claims provenance validation.
+**Does NOT answer**: the 12 subagent-only moments in ANTI-PATTERNS.md AP #19, plus docstring / comment content searches, cross-language boundary contracts and cross-document reference integrity.
 
 For any of the above → subagents remain the primary tool (see the 12 subagent-only moments enumerated in ANTI-PATTERNS.md AP #19, pointed to from STANDARDS.md "Structural Code Queries").
 

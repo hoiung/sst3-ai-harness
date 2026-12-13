@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
-Pre-commit hook to monitor SST3 size limits (advisory).
-Provides visibility into token usage - warnings only, not blocking (Quality First: Issue #132).
+Pre-commit gate on the SST3 size limits (#590 AC 4.7).
+Measures the canon's token totals against the caps in sst3_limits.py and exits 1 when
+any total is over its cap (> cap: a tree at its cap passes). The caps are the post-trim
+totals with no headroom, so growth needs a cap edit in the same commit (sst3_limits.py).
 """
 
 import sys
@@ -51,7 +53,7 @@ def count_lines(text: str) -> int:
 
 def get_status_emoji(percentage: float) -> str:
     """Get status emoji based on usage percentage."""
-    if percentage >= THRESHOLDS['error']:
+    if percentage > THRESHOLDS['error']:
         return '[ERROR]'
     elif percentage >= THRESHOLDS['red']:
         return '[RED]'
@@ -98,7 +100,7 @@ def check_file_size(filepath: Path, limit: int, is_line_limit: bool = False) -> 
         'percentage': percentage,
         'unit': unit,
         'status': status,
-        'violation': percentage >= THRESHOLDS['error']
+        'violation': size > limit
     }
 
 def check_component_sizes(base_path: Path) -> List[Dict]:
@@ -141,7 +143,7 @@ def check_component_sizes(base_path: Path) -> List[Dict]:
                 'limit': limit,
                 'percentage': percentage,
                 'status': status,
-                'violation': percentage >= THRESHOLDS['error']
+                'violation': total_tokens > limit
             })
 
     return results
@@ -160,8 +162,9 @@ def check_total_size(base_path: Path) -> Dict:
         if md_file.name == 'CLAUDE_TEMPLATE.md':
             continue
 
-        # Skip tests/ directory - not counted in SST3 token budget (Issue #133)
-        if 'tests' in md_file.parts:
+        # Canon only: tests/ (Issue #133), archived files and test fixtures are loaded by no stage
+        rel = md_file.relative_to(sst3_path).parts
+        if 'tests' in rel or rel[0] in ('archive', 'test-fixtures'):
             continue
 
         content = _read_md(md_file)
@@ -183,7 +186,7 @@ def check_total_size(base_path: Path) -> Dict:
         'percentage': percentage,
         'target_percentage': target_percentage,
         'status': status,
-        'violation': percentage >= THRESHOLDS['error']
+        'violation': total_tokens > cap
     }
 
 def generate_pruning_guidance(violations: List[Dict]) -> str:
@@ -209,15 +212,11 @@ def main():
     parser = argparse.ArgumentParser(description="SST3 size-limit checker")
     parser.add_argument(
         "--enforce", action="store_true",
-        help="#555 AC 2.2 (operator decision 2026-07-26): exit 1 on any ERROR-level "
-             "breach. Default stays advisory (exit 0, Issue #132 Quality First). "
-             "Callers wire this ONLY in lanes that cannot brick the tree "
-             "(env-gated pre-commit via SST3_ENFORCE_SIZE=1, or CI/manual) — "
-             "never the unconditional pre-commit path while the tree is over cap.")
+        help="Accepted and ignored: the default run already exits 1 on a breach "
+             "(#590 AC 4.7; was the opt-in lane of #555 AC 2.2).")
     args = parser.parse_args()
     base_path = Path.cwd()
     violations = []
-    warnings = []
 
     # Check SST3 total size
     total_result = check_total_size(base_path)
@@ -229,8 +228,6 @@ def main():
 
         if total_result['violation']:
             violations.append(total_result)
-        elif total_result['percentage'] >= THRESHOLDS['orange']:
-            warnings.append(total_result)
 
     # Check component sizes
     print(f"\n## Component Size Checks")
@@ -240,8 +237,6 @@ def main():
 
         if result['violation']:
             violations.append(result)
-        elif result['percentage'] >= THRESHOLDS['orange']:
-            warnings.append(result)
 
     # Check project-level files
     print(f"\n## Key File Checks")
@@ -260,37 +255,18 @@ def main():
 
                 if result['violation']:
                     violations.append(result)
-                elif result['percentage'] >= THRESHOLDS['orange']:
-                    warnings.append(result)
 
     # Report results
     print("\n" + "=" * 60)
 
     if violations:
-        print("\n[WARNING] Size limits exceeded - Quality First: Review recommended, not blocking")
-        print("\nViolations requiring immediate action:")
+        print("\n[BLOCKED] Over cap (a total above its cap in scripts/sst3_limits.py):")
         print(generate_pruning_guidance(violations))
-        print("\n[ADVISORY] Review token usage - quality decisions, not limits")
-        print("   Run: python scripts/suggest-pruning.py")
-        if args.enforce:
-            print("\n[ENFORCE] --enforce set: exiting 1 on breach (#555 AC 2.2)")
-            return 1
-        return 0  # Advisory only per Quality First philosophy (Issue #132)
-    elif warnings:
-        print("\n[WARNING] Approaching size limits!")
-        print("\nComponents near capacity:")
-        for w in warnings:
-            if 'file' in w:
-                print(f"  - {w['file']}: {w['percentage']:.1f}% of limit")
-            elif 'component' in w:
-                print(f"  - {w['component']}: {w['percentage']:.1f}% of limit")
-            elif 'total_tokens' in w:
-                print(f"  - SST3 total: {w['percentage']:.1f}% of limit")
-        print("\n[RECOMMENDED] Review and prune before next addition")
-        return 0
-    else:
-        print("\n[OK] All size limits OK")
-        return 0
+        print("\nPrune it (python3 scripts/suggest-pruning.py), or raise the cap in the same commit")
+        print("as the growth and say why in that commit's feedback `replaces:` line.")
+        return 1
+    print("\n[OK] All size limits at or under cap")
+    return 0
 
 if __name__ == '__main__':
     sys.exit(main())

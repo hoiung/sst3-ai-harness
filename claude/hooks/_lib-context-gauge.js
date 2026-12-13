@@ -57,7 +57,9 @@ const LAG_BUFFER_PERCENT = 0.05;
 const ONE_M_LIMIT = 1_000_000;
 const DEFAULT_LIMIT = 200_000;
 
-const ONE_M_FAMILIES = ['opus-4-6', 'opus-4-7', 'opus-4-8', 'opus-5', 'sonnet-4-6', 'fable-5', 'sonnet-5'];
+const ONE_M_FAMILIES = ['opus-4-6', 'opus-4-7', 'opus-4-8', 'opus-5', 'sonnet-4-6', 'fable-5', 'haiku-5', 'sonnet-5'];
+// Haiku 4.5 and older are 200K; the Haiku 5 family (Claude Haiku 5.5) is 1M.
+const HAIKU_1M = /haiku[- ]5/i;
 
 // The two window signals, each defined ONCE. resolveWindow must tell them apart (a marker
 // is authoritative, a family match is not), while is1MContext only cares whether either
@@ -88,7 +90,7 @@ function isSentinelModel(modelId = '') {
 
 // Returns { limit, known, assumed, windowSource }.
 //   windowSource 'marker'  — an explicit [1m]/1M signal. Authoritative.
-//   windowSource 'haiku'   — every Haiku is 200K. Authoritative by family, no variant.
+//   windowSource 'haiku'   — Haiku 4.5 and older are 200K. Authoritative by family, no variant.
 //   windowSource 'family'  — a 1M-capable family id with no marker. NOT confirmable
 //                            below 200K of usage; see the header's known limit.
 //   windowSource 'default' — anything else real: 200K, `assumed`, disprovable by measure().
@@ -100,7 +102,8 @@ function resolveWindow(modelId = '', modelDisplay = '') {
   if (isSentinelModel(modelId)) {
     return { limit: null, known: false, assumed: false, windowSource: 'none' };
   }
-  if (/haiku/i.test(modelId) || /haiku/i.test(modelDisplay)) {
+  if ((/haiku/i.test(modelId) || /haiku/i.test(modelDisplay))
+      && !HAIKU_1M.test(modelId) && !HAIKU_1M.test(modelDisplay)) {
     return { limit: DEFAULT_LIMIT, known: true, assumed: false, windowSource: 'haiku' };
   }
   if (inOneMFamily(modelId)) {

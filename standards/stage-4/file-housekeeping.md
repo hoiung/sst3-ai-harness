@@ -6,7 +6,7 @@ Per-Issue housekeeping invariants (#108).
 <!-- stages: 4 -->
 ## Per-Issue housekeeping
 
-- Every Issue scope MUST include a "Cleanup Requirements" subsection (Code Hygiene + File Housekeeping). Template: `../../templates/issue-template.md`.
+- Every Issue scope includes a "Cleanup Requirements" subsection (Code Hygiene + File Housekeeping). Template: `../../templates/issue-template.md`.
 - Code Hygiene: remove dead code touched by this Issue; remove commented-out blocks; remove `print()` debug-leftovers; remove unused imports; remove "TODO: later" without owner.
 - File Housekeeping: delete files this Issue obsoletes; remove duplicate fixtures; delete temp scripts in `/tmp/` if they were committed; delete `_drafts/` files migrated upstream.
 

@@ -13,10 +13,7 @@ Layer B sentinels (in `.sentinels/`) enforce — they auto-release after 24h sta
 <!-- stages: 4 -->
 ## Two-worktree concurrency
 
-Two agents working on DIFFERENT Issues in DIFFERENT worktrees of the same canonical clone is the supported case. The dotfiles#488 fix enables it:
-- Each agent owns its own worktree (independent HEAD + index)
-- Gate 2 uses the remote-FF push procedure (no shared-tree branch-switch)
-- The `EnterWorktree` tool creates isolated worktrees from the same canonical
+Two agents working on DIFFERENT Issues in DIFFERENT worktrees of the same canonical clone is the supported case (isolation: `CLAUDE.md` "Branch Safety (CRITICAL — DO NOT VIOLATE)"; merge: `gate-2-merge.md`).
 
 <!-- stages: 4 -->
 ## Forbidden patterns

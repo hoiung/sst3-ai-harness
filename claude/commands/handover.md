@@ -43,16 +43,12 @@ your own session.
 Do NOT substitute `ls -1t ~/.claude/projects/*/*.jsonl | head -1`. That selects
 the newest transcript on the MACHINE, which with concurrent sessions is routinely
 someone else's, and a caller that does not know its own path cannot check the
-suffix either. Writing another session's context figure into a handover is the
-precise failure this Issue started from, so the command that reads the gauge must
-not be able to produce one.
+suffix either. A handover carrying another session's figure misleads the session
+that resumes from it.
 
 Do **not** compute a percentage from `<total_tokens>`. That tag is a per-turn allowance
-which refills on every message and is not context occupancy (AP #32). Sessions that did so
-reported `Context: 15.0M of 15.0M tokens remain (100%) — not low`, argued with
-the operator about compacting, then wrote the wrong figure into the resume
-pointer for the next session to inherit. If the gauge says `cannot measure`, or
-no line is present (subagents never get one), say the context cannot be measured
+which refills on every message and is not context occupancy (AP #32). If the gauge
+says `cannot measure`, or no line is present (subagents never get one), say the context cannot be measured
 — never substitute another number.
 
 **Step 1 — Write the handover file to `~/handover`.**
@@ -74,8 +70,7 @@ Write to the REPO-SCOPED pointer file the `SessionStart` compact hook reads.
 **Do NOT hand-derive that filename.** The key is `<repo>-<digest>`, the digest
 computed from the repo root — any formula written here drifts from the hook the
 moment the hook changes, and a pointer written to a path the hook does not read
-is a silent total failure (dotfiles#568 Ralph round 2 F-B: that exact drift
-shipped once). Ask the hook where it reads:
+is a silent total failure. Ask the hook where it reads:
 
 ```bash
 bash ~/.claude/hooks/sst3-session-context-injector.sh --test </dev/null \
@@ -92,14 +87,14 @@ Post-compact: READ ~/handover/handover_<slug>_<date>.md IN FULL before resuming 
 
 The hook re-surfaces this text and a fixed re-read directive — "re-read CLAUDE.md/STANDARDS/ANTI-PATTERNS/WORKFLOW/Issue", PLUS (since dotfiles#528) "read the named handover file in full" and "re-read the active /Leader stage line-by-line" — but it does NOT itself read the handover body, so the imperative above is what closes the loop. (The hook is the single authority on the pointer path — it resolves the repo key itself, so `/handover` should always ask it rather than reconstruct one. There is deliberately no fallback to a global path.)
 
-(Concurrent sessions in DIFFERENT repos no longer collide: each writes its own `current-task-<repo>.txt` (dotfiles#568). Until then this was one global file, so whichever session compacted last overwrote it and SessionStart injected that text into every other repo's session. Two sessions in the SAME repo still share one pointer — the last to compact wins, which is the intended behaviour for a single repo's resume state.)
+(Each repo has its own `current-task-<repo>.txt`; two sessions in the same repo share one, and the last to compact wins.)
 
 **Step 3 — Report and confirm.**
 Tell the operator: the `~/handover` handover file path, the task-file line you wrote, and a one-line "safe to compact now". Then stop — let the operator trigger the compact.
 
 ## Anti-patterns — do NOT do these
 
-- **Do NOT write to auto-memory / `MEMORY.md`.** Handovers are session-scoped `~/handover` files. Writing them to memory bloats the auto-loaded index permanently — the exact failure this skill was rewritten to stop.
+- **Do NOT write to auto-memory / `MEMORY.md`.** Handovers are session-scoped `~/handover` files. Writing them to memory bloats the auto-loaded index permanently.
 - **No prose-narrative summary.** A paragraph retelling the session strips the reasoning chain and is unverifiable. Use the 8 structured fields.
 - **Not a raw-history dump.** Dumping everything adds noise and buries the signal (lost-in-the-middle). Write the high-leverage fields only.
 - **Do not paraphrase the operator goal.** Quote it verbatim in field 1 — paraphrase is where drift begins.

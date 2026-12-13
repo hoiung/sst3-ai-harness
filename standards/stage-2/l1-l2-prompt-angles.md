@@ -1,7 +1,7 @@
 # Stage 2 — Layer-1 / Layer-2 Draft-Check Prompt Angle Catalogue
 
 > Cluster file loaded by `load-stage-rules.sh 2`.
-> Layer-2 prompts MUST differ from Layer-1 (AP #14c).
+> Layer-2 prompts differ from Layer-1 (AP #14c), so the two layers do not share blind spots.
 
 <!-- stages: 2 -->
 ## Layer-1 draft-check angles (step 5)

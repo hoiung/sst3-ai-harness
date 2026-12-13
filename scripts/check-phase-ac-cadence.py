@@ -3,10 +3,16 @@
 check-phase-ac-cadence.py — AP #20 Tier A interleave enforcement (#454 follow-up).
 
 Pre-commit hook (commit-msg stage): on a `solo/issue-N-*` branch, when a commit
-carries a `Phase: M` trailer, verify all Tier A acceptance criteria in phases
-1..M-1 are already `[x]` on the parent issue. Block the commit if any are still
-`[ ]` — the violation that #454 surfaced was 21/21 ACs batch-closed at end
-rather than per-phase.
+carries a `Phase: M` trailer, verify all Tier A acceptance criteria in the
+phases before M are already `[x]` on the parent issue. Block the commit if any
+are still `[ ]` — the violation that #454 surfaced was 21/21 ACs batch-closed at
+end rather than per-phase.
+
+"Before M" is number order (1..M-1) unless the Issue states its own order on an
+`Implementation order:` line (its Gating Matrix runs phases out of number order,
+e.g. `Implementation order: Phase 0 → 1 → 2 → 3 → 5 → 6 → 4 → Ralph → …`); then
+it is the phases listed ahead of M on that line (dotfiles#590: Phase 5 work ran
+before Phase 4 and the number-order gate refused it).
 
 Tier A vs Tier B:
 - Tier A (this hook): checkboxes under `### Phase N` headings — phase deliverables.
@@ -20,7 +26,8 @@ Bypass (genuine emergency only):
 Graceful-skip conditions (return 0):
 - Branch is not `solo/issue-N-*` (master/main work, etc.)
 - Commit message has no `Phase: M` trailer
-- Phase is 1 (no prior phases to gate on)
+- Phase is 0 or 1 (no prior phases to gate on; an order line that runs a
+  later phase ahead of Phase 1 is not read)
 - gh CLI unavailable / unauthenticated / network down
 - Issue has no `### Phase N` structure (e.g. #454 itself, created out of band)
 """
@@ -46,6 +53,8 @@ PHASE_HEADING_RE = re.compile(r"^###\s+Phase\s+(\d+)")
 OTHER_H3_RE = re.compile(r"^###\s+(?!Phase\s+\d+)")
 H2_RE = re.compile(r"^##\s+")
 CHECKBOX_RE = re.compile(r"^- \[([ x])\]\s+(.+)$")
+ORDER_LINE_RE = re.compile(r"^Implementation order:\s*(.+)$", re.MULTILINE)
+ORDER_STEP_RE = re.compile(r"^(?:Phase\s+)?(\d+)\.?$")
 # dotfiles#495 FRAG-2 (AC 4.1): HTML-comment marker tagging a self-gate AC.
 # The marker MUST appear on the line IMMEDIATELY PRECEDING the checkbox.
 # Example: `<!-- self-gate-ac: closes-on-stage-5-sign-off -->`
@@ -83,6 +92,32 @@ def fetch_issue_body(num: int) -> str | None:
         return json.loads(out).get("body", "")
     except json.JSONDecodeError:
         return None
+
+
+def implementation_order(body: str) -> list[int] | None:
+    """The phase numbers on the Issue's `Implementation order:` line, in order.
+
+    Steps that are not a bare phase number (`Ralph`, `Gate 1`, `install.sh …`)
+    are skipped. None when the body has no such line or it names no phase.
+    """
+    m = ORDER_LINE_RE.search(body)
+    if not m:
+        return None
+    order: list[int] = []
+    for step in re.split(r"→|->", m.group(1)):
+        sm = ORDER_STEP_RE.match(step.strip())
+        if sm and int(sm.group(1)) not in order:
+            order.append(int(sm.group(1)))
+    return order or None
+
+
+def prior_phases(body: str, phase: int) -> list[int]:
+    """Phases whose Tier A ACs must be ticked before a `Phase: <phase>` commit:
+    those listed ahead of it on the `Implementation order:` line, else 1..phase-1."""
+    order = implementation_order(body)
+    if order and phase in order:
+        return order[: order.index(phase)]
+    return list(range(1, phase))
 
 
 def parse_phase_acs(body: str) -> dict[int, list[tuple[bool, str, bool]]]:
@@ -154,7 +189,7 @@ def main() -> int:
         return 0
 
     open_priors: list[tuple[int, str]] = []
-    for prior in range(1, phase):
+    for prior in prior_phases(body, phase):
         # AC 4.1 + 4.2 (dotfiles#495 FRAG-2): unpack the new 3-tuple
         # (checked, text, is_self_gate). ACs with is_self_gate=True are
         # treated as cadence-exempt — self-referential closure dependency
@@ -170,7 +205,9 @@ def main() -> int:
     sys.stderr.write(
         f"\nsst3-phase-ac-cadence: AP #20 Tier A violation — commit advances "
         f"to Phase {phase} but earlier phases on issue #{issue} have unchecked "
-        "acceptance criteria:\n\n"
+        "acceptance criteria"
+        + (" (order from its `Implementation order:` line)" if phase in (implementation_order(body) or []) else "")
+        + ":\n\n"
     )
     for p, text in open_priors:
         preview = text[:100] + ("…" if len(text) > 100 else "")

@@ -106,11 +106,11 @@ if [[ "$EVENT" == "PostToolUse" ]]; then
     if [[ "$esc" == "unreadable" ]]; then
       sst3_hook_emit PostToolUse "$head_msg, but whether an escalation is recorded could not be read from $state_path, so what a production fault means now is unknown. Read ~/.claude/hooks/sst3-ralph-restart-counter.sh --print-state-path before acting (standards/stage-4/ralph-review.md)."
     elif [[ "$esc" != "null" ]]; then
-      sst3_hook_emit PostToolUse "$head_msg; an escalation is recorded (at restart $esc): the one fix agent has run. A further PRODUCTION FAULT is TERMINAL: do NOT --restart and do NOT --escalate again. Stop and report every outstanding finding with its kind and what was tried to the operator (standards/stage-4/ralph-review.md)."
+      sst3_hook_emit PostToolUse "$head_msg, escalated at restart $esc. Next production fault: stop and report every outstanding finding to the operator (standards/stage-4/ralph-review.md)."
     elif (( count >= bound )); then
-      sst3_hook_emit PostToolUse "$head_msg: the fix-cycle limit ($bound) is reached. A further PRODUCTION FAULT is not a fix cycle: signal bash ~/.claude/hooks/sst3-ralph-restart-counter.sh --escalate, dispatch the ONE ralph-fixer agent, then one Sonnet fix check; a FAIL there is stop-and-report (standards/stage-4/ralph-review.md)."
+      sst3_hook_emit PostToolUse "$head_msg of $bound, limit reached. Next production fault: --escalate, the one ralph-fixer, one Sonnet fix check (standards/stage-4/ralph-review.md)."
     else
-      sst3_hook_emit PostToolUse "$head_msg. Only a PRODUCTION FAULT (a wrong result for an input a real user or system can send) starts a fix cycle: fix it, run the test suite, signal bash ~/.claude/hooks/sst3-ralph-restart-counter.sh --restart, dispatch ONE Sonnet fix check on the fix diff, then resume at the next tier. GAPs are fixed in place with no re-review; rare edge cases are recorded. After $bound fix cycles the next production fault goes to the fix agent via --escalate (standards/stage-4/ralph-review.md)."
+      sst3_hook_emit PostToolUse "$head_msg of $bound. Next production fault: fix, test suite, --restart, one Sonnet fix check on the fix diff, then the next tier (standards/stage-4/ralph-review.md)."
     fi
   else
     audit counter-unavailable "rc=$rc ${first_err:-no stderr}"
@@ -186,7 +186,7 @@ if in_list "$ATYPE" "$RESULT_CONTRACT_TYPES"; then
       found { print }')"
     if [[ -z "${block//[[:space:]]/}" ]]; then
       audit result-missing
-      MSGS+=("F-7: your final message has no \`## RESULT\` block (AP #14). Re-send your complete final answer and end it with the fenced \`## RESULT\` block your prompt requires: verdict, files_touched, findings, tee_log, scope_gaps (mcp_graph_available as its first line when you discuss graph queries).")
+      MSGS+=("F-7: your final message has no \`## RESULT\` block (AP #14). Re-send your complete final answer and end it with the fenced \`## RESULT\` block your prompt requires: verdict, files_touched, findings, tee_log, scope_gaps.")
     else
       missing=()
       for f in "verdict:" "files_touched:" "findings:" "tee_log:" "scope_gaps:"; do
@@ -195,13 +195,6 @@ if in_list "$ATYPE" "$RESULT_CONTRACT_TYPES"; then
       if [[ ${#missing[@]} -gt 0 ]]; then
         audit fields-missing "${missing[*]}"
         MSGS+=("F-7: your \`## RESULT\` block is missing fields: ${missing[*]}. Re-send your complete final answer with every required field in the block.")
-      fi
-      if grep -qiE 'graph|mcp_graph|callers_of|sst3-code-' <<<"$block"; then
-        first="$(printf '%s' "$block" | awk 'NF { print; exit }')"
-        if ! grep -qiE '^[[:space:]]*mcp_graph_available[[:space:]]*:[[:space:]]*(yes|no)' <<<"$first"; then
-          audit graph-first-line
-          MSGS+=("F-7: your \`## RESULT\` block discusses graph queries, so mcp_graph_available: yes|no must be its FIRST line (AP #19). Re-send your complete final answer with that line first.")
-        fi
       fi
     fi
   fi

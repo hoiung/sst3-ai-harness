@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """_lib-shellcmd.py — one shell-command reader for the SST3 PreToolUse hooks (dotfiles#577 Stage 5).
 
-WHY   The destructive-op guard, the branch guard's canon lock, the stash guard and the
-      stage-order gate each split the Bash command their own way (`read -ra`, regexes anchored
+WHY   The destructive-op guard, the branch guard's canon lock and the stash guard
+      each split the Bash command their own way (`read -ra`, regexes anchored
       on `git` + verb, a bare `cd X` segment). Quoting (`git "push" -f`), wrappers (`sh -c`,
       `eval`, `$( )`, `env -C`, `command`), git config options (`-c ALIAS.p=…`,
       `-c remote.origin.mirror=true`) and cd spellings (`pushd X >/dev/null`, `cd -- X`) all

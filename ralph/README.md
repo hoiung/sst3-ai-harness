@@ -1,20 +1,22 @@
 # Ralph Review Loop
 
-Automated 3-tier quality review for SST3 workflow.
+Automated quality review for SST3 workflow: a preflight script, then a Sonnet tier and an Opus tier. The flow is stated once, in `../dotfiles/SST3/standards/stage-4/ralph-review.md`; this page is how to run it.
 
-> **CRITICAL: PLANNING MODE ONLY**
+> **PLANNING MODE ONLY**
 > Review subagents are REVIEWERS, not implementers. They:
 > - **DO**: Read files, verify evidence, check compliance, report findings
 > - **DO NOT**: Write code, edit files, make commits, fix issues
 >
-> If a production fault is found, the subagent reports it → the main agent runs a fix cycle (at most 2 fix cycles, then one fix agent, then stop-and-report). The one exception to "reviewers never write" is that escalation fix agent (`ralph-fixer`).
+> If a production fault is found, the subagent reports it → the main agent runs a fix cycle (`../dotfiles/SST3/standards/stage-4/ralph-review.md`). The one exception to "reviewers never write" is the escalation fix agent (`ralph-fixer`).
 
 ## What
 
-Main agent spawns 3 review subagents in sequence, each reviewing the whole diff once; fixes are bounded at 2 fix cycles, then ONE fix agent, then a terminal stop-and-report:
-- **Tier 1 (Haiku)**: Surface checks - files, checkboxes, commits
-- **Tier 2 (Sonnet)**: Logic checks - evidence, scope, fallbacks
-- **Tier 3 (Opus)**: Deep checks - architecture, standards, review
+Main agent runs the preflight script, then spawns 2 review subagents in sequence, each reviewing the whole diff once:
+- **Preflight** (`../dotfiles/SST3/scripts/ralph-preflight.sh`): mechanical checks (list: `../dotfiles/SST3/standards/stage-4/ralph-review.md` "Preflight, then the tiers")
+- **Sonnet**: Surface and logic checks - evidence, scope, fallbacks
+- **Opus**: Deep checks - architecture, standards, review
+
+`haiku-review.md` is kept only as the checklist of the published sst3-skills plugin; it is not dispatched by SST3.
 
 ### The 5 Common Culprits
 
@@ -37,32 +39,28 @@ No plugin. Each tier is one dispatch of the `ralph-review` subagent type, define
 **Main agent dispatches each tier in the FOREGROUND, one at a time (each reviewer reads STANDARDS.md + its tier checklist):**
 
 ```text
-# Tier 1: Haiku surface checks
-Agent(model=haiku, subagent_type=ralph-review, run_in_background=false, prompt="Review per SST3/standards/STANDARDS.md and SST3/ralph/haiku-review.md ...")
+# Preflight (exit 0 before Sonnet is dispatched)
+bash $SST3/ralph-preflight.sh <worktree> <sha> <issue-number>
 
-# Tier 2: Sonnet logic checks
+# Sonnet: surface and logic checks
 Agent(model=sonnet, subagent_type=ralph-review, run_in_background=false, prompt="Review per SST3/standards/STANDARDS.md and SST3/ralph/sonnet-review.md ...")
 
-# Tier 3: Opus deep checks
+# Opus: deep checks
 Agent(model=opus, subagent_type=ralph-review, run_in_background=false, prompt="Review per SST3/standards/STANDARDS.md and SST3/ralph/opus-review.md ...")
 ```
 
-A background dispatch returns at launch with no verdict, and each tier needs the previous tier's verdict, so every tier runs in the foreground.
-
 **Flow:**
 1. Main agent completes implementation
-2. Dispatches the Haiku tier
-3. Haiku PASS → dispatches Sonnet
+2. Runs the preflight script until it exits 0
+3. Dispatches Sonnet
 4. Sonnet PASS → dispatches Opus
 5. Opus PASS → Verification Loop (Gate 1), then merge, then user review
-6. A tier FAILs only on a PRODUCTION FAULT (shipped code gives a wrong result for an input a real user or system can send). Then: fix → test suite → ONE Sonnet fix check on the fix diff → the sequence resumes at the NEXT tier.
-7. GAPs (tests, docs, records, hygiene) are fixed in place with no re-review. RARE EDGE CASEs are recorded, not fixed.
-
-**Max iterations**: the loop is bounded at 2 fix cycles. A third production fault goes to ONE fix agent (`ralph-fixer`: Fable, high effort) that reviews and writes the fix, followed by one Sonnet fix check; if that does not PASS, the loop STOPS and reports the outstanding findings to the operator (terminal state). The bound counts fix cycles, not faults. **The counter cannot observe either boundary for itself** — signal it: `sst3-ralph-restart-counter.sh --restart` at each fix cycle, `--escalate` when the fix agent is dispatched, `--stage5` at the start of each Stage-5 round (Stage 5 has its own limit of 2). Unsignalled the count stays 0 at any event volume. See standards/stage-4/ralph-review.md for the canonical rule.
+6. A tier FAIL (a PRODUCTION FAULT) starts a fix cycle; the loop is bounded at 2 fix cycles, then one fix agent, then stop-and-report (`../dotfiles/SST3/standards/stage-4/ralph-review.md`). Signal `sst3-ralph-restart-counter.sh --restart` at each fix cycle, `--escalate` when the fix agent is dispatched, `--stage5` at the start of each Stage-5 round.
+7. GAPs and RARE EDGE CASEs: `../dotfiles/SST3/standards/stage-4/ralph-review.md` "The three kinds of finding".
 
 ## Learn
 
-- [haiku-review.md](haiku-review.md) - Tier 1 checklist
-- [sonnet-review.md](sonnet-review.md) - Tier 2 checklist
-- [opus-review.md](opus-review.md) - Tier 3 checklist
+- [sonnet-review.md](sonnet-review.md) - Sonnet checklist
+- [opus-review.md](opus-review.md) - Opus checklist
+- [haiku-review.md](haiku-review.md) - the sst3-skills plugin's surface checklist (SST3 does not dispatch it)
 - [Ralph technique](https://ghuntley.com/ralph/) - Original methodology

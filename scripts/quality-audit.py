@@ -122,7 +122,8 @@ def main():
     if result.returncode != 0 and result.stderr:
         print(result.stderr, file=sys.stderr)
 
-    sys.exit(exit_code)
+    # A total over its cap fails the audit too: the size check is a gate (#590 AC 4.7).
+    sys.exit(exit_code or result.returncode)
 
 
 if __name__ == "__main__":

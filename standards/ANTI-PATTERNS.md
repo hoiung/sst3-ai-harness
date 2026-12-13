@@ -173,11 +173,11 @@ exit $FAIL
 **Evidence**: Unverified agent count propagated across docs as rhetorical framing. Financial figure misquoted as "average" when source said "up to". Both passed review.
 **Root Cause**: "Never Assume — Always Check" enforced for code but not documentation metrics.
 
-**Prevention**: Back every number with a reproducible source (command, query, line ref). Label estimates. Re-verify copied numbers. Maintain provenance (`~/DevProjects/voice-doc-repo/cv-linkedin/METRIC_PROVENANCE.md`). A figure-superseding sweep (grep every surface for the figures a round's fixes replaced) runs after the last content change of the round, never between changes: each fix that moves a count invalidates every citation of it. <!-- c4:T48 --> Copy about a real person or third party ships only what was asked for, and any biographical or behavioural claim about them needs a repo source or the operator's words; this binds every repo, including those whose CLAUDE.md bars the voice guard.
+**Prevention**: STANDARDS.md "Factual Claims Must Have Provenance". Maintain provenance (`~/DevProjects/voice-doc-repo/cv-linkedin/METRIC_PROVENANCE.md`). A figure-superseding sweep (grep every surface for the figures a round's fixes replaced) runs after the last content change of the round, never between changes: each fix that moves a count invalidates every citation of it. <!-- c4:T48 --> Copy about a real person or third party ships only what was asked for, and any biographical or behavioural claim about them needs a repo source or the operator's words; this binds every repo, including those whose CLAUDE.md bars the voice guard.
 
 **Self-Healing**: `git blame` origin → verify or remove → update provenance. See STANDARDS.md "Factual Claims Must Have Provenance" + "User Assertion = Immediate Source Verification".
 
-**Enforcement**: Ralph Review Tier 2 (Sonnet) Evidence Quality + Tier 3 (Opus) Factual Claims Audit. User Review Checklist Section 3.
+**Enforcement**: Ralph Review Sonnet tier Evidence Quality + Opus tier Factual Claims Audit. User Review Checklist Section 3.
 
 ---
 
@@ -199,7 +199,7 @@ exit $FAIL
 
 **Self-Healing**: Commit message lists fewer files than mandatory-reading list → revert and redo as single integrated pass.
 
-**Enforcement**: STANDARDS.md "Research Must Be Applied Collectively, Never Singularly". Ralph Review Tier 3 (Opus) cross-source consistency check. Commit message must enumerate every consulted source.
+**Enforcement**: STANDARDS.md "Research Must Be Applied Collectively, Never Singularly". Ralph Review Opus tier cross-source consistency check.
 
 ---
 
@@ -217,9 +217,9 @@ exit $FAIL
 
 **Self-Healing**: identify canonical (oldest, most-referenced, most-complete) → merge unique content → delete duplicates → repoint references → cross-link in index.
 
-**Enforcement**: STANDARDS.md "Use Existing Before Building" + "Research Must Be Applied Collectively". Ralph Tier 2 duplicate-rule check.
+**Enforcement**: STANDARDS.md "Use Existing Before Building" + "Research Must Be Applied Collectively". Ralph Sonnet tier duplicate-rule check.
 
-**Documented Exception**: The `../dotfiles/SST3/` → `SST3-AI-Harness/` parallel mirror is INTENTIONAL architectural design (scrubbed public mirror, see `<auto-memory ref>`). Edit BOTH on every SST3 file change. Drift between them is sanitisation, not duplication. Do NOT flag this pair as an AP #10 violation.
+**Documented Exception**: The `../dotfiles/SST3/` → `SST3-AI-Harness/` parallel mirror is INTENTIONAL architectural design (scrubbed public mirror, see `<auto-memory ref>`). Every SST3 file change reaches it: `propagate-mirrors.py --apply` for transformed rows, a hand port plus `--record-pinned` for the divergent rows (`SST3/drift-manifest.json`). Drift between them is sanitisation, not duplication. Do NOT flag this pair as an AP #10 violation.
 
 <!-- stages: 1,4,5 -->
 #### Documented Exception — acknowledged-public identifiers (mirror privacy audit)
@@ -231,7 +231,7 @@ Before flagging any operator identifier that appears in the public `SST3-AI-Harn
 <!-- stages: 4 -->
 ## Anti-Pattern #11: Stopping to Ask vs Applying Without False-Positive Check
 
-**See AP #14c (main agent verifies swarm output against source) + AP #13 (User authorisation NEVER bypasses workflow).**
+**See AP #14c (main agent verifies swarm output against source) + AP #13 (User authorisation never bypasses workflow).**
 
 [Historical: AP #11a = stopping-to-ask for standards-mandated fixes; AP #11b = applying without false-positive sweep against intentional architectural design. Both behaviours subsumed under AP #14c's source-verification discipline + AP #13's "Proceed ≠ Bypass" rule. Scope distinction vs Plan Mode (task-initiation vs within-task audit findings) covered by STANDARDS.md "Plan Mode by Default" + execution-mode contract. `git log --grep="AP #11"` for full history.]
 
@@ -251,7 +251,7 @@ Before flagging any operator identifier that appears in the public `SST3-AI-Harn
 
 **Self-Healing**: Undebuggable incident → instrument FIRST, bugfix second.
 
-**Enforcement**: STANDARDS.md "Observability". Pre-commit hook for `print(` in non-script files, empty `except`, bare `pass`, unannotated `return None`. Ralph Tier 2 observability audit on code commits.
+**Enforcement**: STANDARDS.md "Observability". Pre-commit hook for `print(` in non-script files, empty `except`, bare `pass`, unannotated `return None`. Ralph Sonnet tier observability audit on code commits.
 
 ---
 
@@ -262,7 +262,7 @@ Before flagging any operator identifier that appears in the public `SST3-AI-Harn
 
 **Evidence**: 2026-04-08 — user said "of course apply", agent skipped the AP #11 false-positive swarm sweep and logged the skip as a "caveat". Rule: "giving green light means follow process" — not bypass it.
 
-**Prevention** (the rule in full): User authorisation NEVER bypasses workflow, process, guardrails, or harnesses. "Proceed" means proceed using the full standard process — never skip verification, sweeps, Ralph review, false-positive check, mandatory reading, or any documented step.
+**Prevention** (the rule in full): User authorisation never bypasses workflow, process, guardrails, or harnesses. "Proceed" means proceed using the full standard process — never skip verification, sweeps, Ralph review, false-positive check, mandatory reading, or any documented step.
 - ✓ DO: Run the full process — every sweep, every gate. If tempted to skip a step, that's the anti-pattern signal. Treat workflow/guardrails as load-bearing. Likewise a repeatedly-blocking gate is reported as a finding, never routed around (dotfiles#552).
 - ✗ DON'T: Compress "go ahead" into "go ahead without the checks". Log a skipped step as a "caveat". Decide unilaterally a step is unnecessary this time.
 
@@ -270,36 +270,36 @@ Before flagging any operator identifier that appears in the public `SST3-AI-Harn
 
 **Self-Healing**: Catch yourself about to skip → STOP and run the step. Already skipped → run it now, amend the work, don't ship the partial result.
 
-**Enforcement**: STANDARDS.md governs the process. Ralph Review Tier 3 (Opus) checks that every audit-driven commit ran the false-positive sweep. Every commit message that touches standards or anti-patterns must name the sweep that ran or explicitly cite the documented exemption.
+**Enforcement**: STANDARDS.md governs the process. Ralph Review Opus tier checks that every audit-driven commit ran the false-positive sweep. Every commit message that touches standards or anti-patterns must name the sweep that ran or explicitly cite the documented exemption.
 
 ---
 
 <!-- stages: 1,3,4,5 -->
-## Anti-Pattern #14: Stingy / Single-Layer / Trusted-Without-Verification Subagent Use
+## Anti-Pattern #14: Unverified or Single-Angle Subagent Use
 
-**14a — Stingy count**: 2-3 subagents when 10-20 needed. Misses 40-60% of issues. Stinginess masquerades as efficiency.
+**14a — Mis-sized dispatch**: a big, independent piece of work done in the main context, or a subagent sent to do what a handful of tool calls would finish. A vague brief returns a vague answer whichever way it goes.
 
 **14b — Single-layer**: One wave treated as ground truth. Different lenses catch different blind spots; one lens = systematic blind spot.
 
-**14c — Trusted without verification**: Main agent treats subagent output as authoritative without reading source. Subagents miss structured data, grep too narrowly, contradict each other. Swarm recommends; main agent verifies; source decides. **Over-scope BLOCK false-positive class (dotfiles#516 AC 3.6):** a Layer-1/Layer-2 FAIL verdict that touches ANOTHER repo's issue closure, or that replaces a correct-by-intent identifier with a merely correct-by-existence one, is a documented over-scope false positive — source-verify in main-agent context before acting, and demote such cross-repo-closure FAILs to low-priority rather than blocking Issue creation. Pair with the REJECTED-FINDING-REVISIT standing category (Leader.md Stage 3 step 3): re-walk every Stage-2-rejected finding to confirm the rejection still holds.
+**14c — Trusted without verification**: Main agent treats subagent output as authoritative without reading source. Subagents miss structured data, grep too narrowly, contradict each other. Swarm recommends; main agent verifies; source decides. **Over-scope BLOCK false-positive class (dotfiles#516 AC 3.6):** a Layer-1/Layer-2 FAIL verdict that touches ANOTHER repo's issue closure, or that replaces a correct-by-intent identifier with a merely correct-by-existence one, is a documented over-scope false positive — source-verify in main-agent context before acting, and demote such cross-repo-closure FAILs to low-priority rather than blocking Issue creation. Pair with the REJECTED-FINDING-REVISIT standing category (`stage-3/sanity-check-procedure.md` step 3): re-walk every Stage-2-rejected finding to confirm the rejection still holds.
 
-**14d — Scope-gap blindness (Stage 1 research specific)** (Theme 8, #477): Layer-1 Stage 1 swarm covers the named scope but misses scope-adjacent surfaces (genuine gaps) AND/OR cites legacy implementations when modern equivalents already exist (false positives). Single-layer Stage 1 research = systematic blind spot. Failure mode: Issues drafted from incomplete scope, leading to mid-Stage-2 AC rewrites or post-Stage-4 false-positive bug-hunts. Prevention: Stage 1 swarm dispatches a Layer-2 adversarial gap-finder subagent (different prompt than Layer-1) with the explicit task: "Layer-1 found X, Y, Z. Find 3 things they missed — either (a) false-positive claims already covered by modern equivalents, or (b) genuine gaps not yet surfaced." Main agent verifies Layer-2 corrections against source before accepting them (per 14c). Cross-reference: Leader.md Stage 1 step 2a + STANDARDS.md "Stage 1 Layer-2 Adversarial Gap-Finder Discipline".
+**14d — Scope-gap blindness (Stage 1 research specific)** (Theme 8, #477): Layer-1 Stage 1 swarm covers the named scope but misses scope-adjacent surfaces (genuine gaps) AND/OR cites legacy implementations when modern equivalents already exist (false positives). Single-layer Stage 1 research = systematic blind spot. Failure mode: Issues drafted from incomplete scope, leading to mid-Stage-2 AC rewrites or post-Stage-4 false-positive bug-hunts. Prevention: Stage 1 swarm dispatches a Layer-2 adversarial gap-finder subagent (different prompt than Layer-1); its prompt and the main-agent verify step: STANDARDS.md "Stage 1 Layer-2 Adversarial Gap-Finder Discipline" (run at `../standards/stage-1/research-swarm-procedure.md` step 2a).
 
-**14e — Sibling-fix-pattern & concept-based enumeration discipline** (dotfiles#495 Ralph Tier 3 + Stage 5 L1-G; dotfiles#516 AC 5.3): when the scope of an Issue extends a regex / glob / pattern class across multiple files (e.g. adding `worktree-solo+issue-*` recognition alongside existing `solo/issue-*`), the implementation phase MUST enumerate every site of the class via raw grep AT SCOPE TIME (Stage 1 or Stage 2 latest) and either fix all OR document the intentional non-fix in the same commit. Partial-fix is silent worktree-blindness (or class-blindness) on canonical paths. This is the most-frequent 14d instantiation: 3-of-4-files-updated-symmetrically-1-missed pattern. **Mechanism**: Stage 1 identifies the canonical pattern → runs `grep -rnE '<class-pattern>' SST3/ scripts/ claude/ tests/ .github/ --include='*.py' --include='*.sh' --include='*.yml' --include='*.md'` with synonym sweeps → classifies every match as (a) canonical-aligned, (b) intentionally narrower (with WHY), or (c) BUG (silent class-blindness). Class-(c) hits are in-scope ACs; partial-fix is not an option. Stage 4 Verification Loop re-runs the same enumeration and gates on count-drift (generalisation of AP #24 marker-substring enumeration from string-literals to pattern-classes). Cost: 2-5 minutes grep + triage. Benefit: avoids 1-2 Ralph restart cycles or a Stage 5 fix-phase. Cross-reference: AP #24 (marker-substring enumeration is the same discipline at string-literal granularity), STANDARDS.md "Marker-Substring Discipline" (Leader Stage 1 step 2.1). **Enumeration domains widened (nothing above narrows):** the duty also covers sibling render slots; raise-sites one level deep; every producer of a cleaned-up state (by concept); every other query site on a shared/filtered table (classify each fixed/exempt in the same pass); every other guard-violation shape; a replaced regex/matcher's FULL output grammar, diffed against the old; every font-weight/CSS-class request path; every workspace manifest/consumer/lockfile/doc site of a removed dependency; every external tool + parse step a fail-closed gate shells out to; every claim-bearing surface (prose AND table cells) in a self-certification.
+**14e — Sibling-fix-pattern & concept-based enumeration discipline** (dotfiles#495 Ralph Opus + Stage 5 L1-G; dotfiles#516 AC 5.3): when the scope of an Issue extends a regex / glob / pattern class across multiple files (e.g. adding `worktree-solo+issue-*` recognition alongside existing `solo/issue-*`), the implementation phase is required to enumerate every site of the class via raw grep AT SCOPE TIME (Stage 1 or Stage 2 latest) and either fix all OR document the intentional non-fix in the same commit. Partial-fix is silent worktree-blindness (or class-blindness) on canonical paths. This is the most-frequent 14d instantiation: 3-of-4-files-updated-symmetrically-1-missed pattern. **Mechanism**: Stage 1 identifies the canonical pattern → runs `grep -rnE '<class-pattern>' SST3/ scripts/ claude/ tests/ .github/ --include='*.py' --include='*.sh' --include='*.yml' --include='*.md'` with synonym sweeps → classifies every match as (a) canonical-aligned, (b) intentionally narrower (with WHY), or (c) BUG (silent class-blindness). Class-(c) hits are in-scope ACs; partial-fix is not an option. Stage 4 Verification Loop re-runs the same enumeration and gates on count-drift (generalisation of AP #24 marker-substring enumeration from string-literals to pattern-classes). Cost: 2-5 minutes grep + triage. Benefit: avoids 1-2 Ralph restart cycles or a Stage 5 fix-phase. Cross-reference: AP #24 (marker-substring enumeration is the same discipline at string-literal granularity), STANDARDS.md "Marker-Substring Discipline" (Leader Stage 1 step 2.1). **Enumeration domains widened (nothing above narrows):** the duty also covers sibling render slots; raise-sites one level deep; every producer of a cleaned-up state (by concept); every other query site on a shared/filtered table (classify each fixed/exempt in the same pass); every other guard-violation shape; a replaced regex/matcher's FULL output grammar, diffed against the old; every font-weight/CSS-class request path; every workspace manifest/consumer/lockfile/doc site of a removed dependency; every external tool + parse step a fail-closed gate shells out to; every claim-bearing surface (prose AND table cells) in a self-certification.
 
-**Stage 5 angle sub-instruction (operationalisation):** in Leader.md Stage 1 and Stage 5 angle prompts, every subagent prompt for function-X findings MUST include the sub-instruction: "for any finding about function X, enumerate ALL callers/branches/sibling-files that could share the same defect class before returning verdict — use concept-based grep (extract the concept, grep for it), not literal-pattern grep." A literal-pattern grep finds only the exact spelling you already know; a concept-based grep (decompose the finding into its underlying concept, then grep every synonym/variant of that concept) is what surfaces the sibling site spelled differently. A parked finding with no assigned angle owner is a dropped finding (AP #14c failure mode) — re-assign it to a named angle or close it with evidence, never leave it parked. <!-- c4:T01 --> **Widened:** the concept sweep covers every absence or completeness claim, not only function-X findings — prior-art search (the Stage-1 prior-art angle IS this sweep), post-edit verify, set enumeration, cross-format propagation, estate-wide sweep: extract the concept and grep its variants before asserting "none", "all" or "every". <!-- c4:T66 --> A retired-identifier sweep adds a data-flow pass over scripts that replay committed run settings into a live run.
+**Stage 5 angle sub-instruction (operationalisation):** in Leader.md Stage 1 and Stage 5 angle prompts, give every subagent prompt for function-X findings the sub-instruction: "for any finding about function X, enumerate ALL callers/branches/sibling-files that could share the same defect class before returning verdict — use concept-based grep (extract the concept, grep for it), not literal-pattern grep." A literal-pattern grep finds only the exact spelling you already know; a concept-based grep (decompose the finding into its underlying concept, then grep every synonym/variant of that concept) is what surfaces the sibling site spelled differently. A parked finding with no assigned angle owner is a dropped finding (AP #14c failure mode) — re-assign it to a named angle or close it with evidence, never leave it parked. <!-- c4:T01 --> **Widened:** the concept sweep covers every absence or completeness claim, not only function-X findings — prior-art search (the Stage-1 prior-art angle IS this sweep), post-edit verify, set enumeration, cross-format propagation, estate-wide sweep: extract the concept and grep its variants before asserting "none", "all" or "every". <!-- c4:T66 --> A retired-identifier sweep adds a data-flow pass over scripts that replay committed run settings into a live run.
 
-**Evidence**: 2026-04-07/08 — Quality DO List deleted on ONE subagent's duplication finding, restored by the false-positive sweep (grounds 14c). **#477 research** — Stage-1 swarm's initial 8-theme scope missed 6 themes (~31-42% gap); a Layer-2 gap-finder (C1) recovered themes 9+10 (grounds 14d). **dotfiles#495** — pattern class `^(?:solo/|worktree-solo\+)issue-(\d+)-` extended across 4 files but missed 2 sites: `sst3-tier-a-auto-tick.py:82 parse_issue_from_branch` (Ralph Tier 3) + the `on.push.branches` trigger in `.github/workflows/tier-a-auto-tick.yml` (Stage 5 L1-G) — two sites in one Issue = 14e; both edited (`35669c1` + `464c6be`). **"Both fixed" was wrong about the second one, and dotfiles#565 measured it: the trigger was written `worktree-solo+issue-*`, and in a GitHub Actions branch filter `+` is a QUANTIFIER, not a literal — so the pattern could never match a branch whose name contains a `+`. 100 of the last 100 runs were the other branch form. It is now `worktree-solo\+issue-*` and has fired.** Two lessons, both worse than the original defect: an edit is not a fix until the fixed path is observed running, and a line-number citation (this one said `:20`; the trigger now sits at `:42`) rots into pointing at unrelated text.
+**Evidence**: 2026-04-07/08 — Quality DO List deleted on ONE subagent's duplication finding, restored by the false-positive sweep (grounds 14c). **#477 research** — Stage-1 swarm's initial 8-theme scope missed 6 themes (~31-42% gap); a Layer-2 gap-finder (C1) recovered themes 9+10 (grounds 14d). **dotfiles#495** — pattern class `^(?:solo/|worktree-solo\+)issue-(\d+)-` extended across 4 files but missed 2 sites: `sst3-tier-a-auto-tick.py:82 parse_issue_from_branch` (Ralph Opus) + the `on.push.branches` trigger in `.github/workflows/tier-a-auto-tick.yml` (Stage 5 L1-G) — two sites in one Issue = 14e; both edited (`35669c1` + `464c6be`). **"Both fixed" was wrong about the second one, and dotfiles#565 measured it: the trigger was written `worktree-solo+issue-*`, and in a GitHub Actions branch filter `+` is a QUANTIFIER, not a literal — so the pattern could never match a branch whose name contains a `+`. 100 of the last 100 runs were the other branch form. It is now `worktree-solo\+issue-*` and has fired.** Two lessons, both worse than the original defect: an edit is not a fix until the fixed path is observed running, and a line-number citation (this one said `:20`; the trigger now sits at `:42`) rots into pointing at unrelated text.
 
-**The rule**: MANY subagents, LAYERS, different angles per layer. Main agent verifies every finding against source. Document proof method inline.
+**The rule**: STANDARDS.md "Subagent Orchestration Discipline" (its Principle line is the rule; this entry lists the ways it fails).
 
 **Prevention**:
-- ✓ DO: Count scaled to cover every directory/file/claim line-by-line. Layer 2 uses DIFFERENT prompt/lens than layer 1. Main agent reads source before applying any change. Document proof method (file:line, command, query) inline. Mark intentional design inline so audits skip it.
-- ✗ DON'T: 2-3 subagents "to save time/tokens". Trust single-layer finding without cross-check. Apply without main-agent source verification. Leave claims without documented proof method.
+- ✓ DO: One subagent per big, independent piece of work (an angle, a directory, a claim category), each briefed precisely. The second pass uses a different prompt and lens from the first. Main agent reads source before applying any change. Document proof method (file:line, command, query) inline. Mark intentional design inline so audits skip it.
+- ✗ DON'T: Send a swarm to answer what one command answers. Trust a single-pass finding without a cross-check. Apply without main-agent source verification. Leave claims without documented proof method.
 
-**Self-Healing**: Single-layer finding applied and later wrong → revert → layered swarm → re-evaluate → add inline proof-method so same false-positive doesn't recur.
+**Self-Healing**: Single-pass finding applied and later wrong → revert → second pass from a different angle → re-evaluate → add inline proof-method so same false-positive doesn't recur.
 
-**Enforcement**: STANDARDS.md "Subagent Orchestration Discipline". Ralph Tier 3 (Opus) checks every audit-driven commit lists at least 2 swarm layers in its source-consultation note.
+**Enforcement**: STANDARDS.md "Subagent Orchestration Discipline". No hook or Ralph checklist checks this; the main agent's source check before acting is the control.
 
 ---
 
@@ -335,19 +335,17 @@ Before flagging any operator identifier that appears in the public `SST3-AI-Harn
 
 **Prevention**:
 - ✓ DO: Verify every launch end-to-end — tail logs, check exit code, verify expected output, confirm side effects.
-- ✓ DO: Watch `run_in_background` via Monitor or its output file, or await its notification.
+- ✓ DO: A `run_in_background` command notifies you when it exits: read its output then. Use Monitor only to wait for a condition while it runs.
 - ✓ DO: Verify commits landed, pushes succeeded, CI started, CI finished.
 - ✓ DO: Report test runs with pass/fail counts, not just "tests ran".
 - ✓ DO: Read subagent output and verify it did what was asked, not assume.
 - ✗ DON'T: Treat exit code 0 alone as success. The script may have done nothing.
-- ✗ DON'T: Move on after `run_in_background` without polling or notification.
+- ✗ DON'T: Poll a `run_in_background` command's output file, or report its result before its exit notification arrives.
 - ✗ DON'T: Make the user ask "did it work?" — that question is a self-trigger to verify NOW. For a rendered page the answer is its pictures at each declared viewport, taken and read, which `claude/hooks/sst3-page-review.sh` asks for (STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3).
-
-**Test**: if you cannot answer "what happened?" with specifics, you fired and forgot.
 
 **Self-Healing**: Caught firing-and-forgetting → check the result NOW (tail log, query metric, read output, `gh run view`). Don't wait for the user to ask. Document the verification step in the next commit.
 
-**Enforcement**: STANDARDS.md "Monitor, Don't Fire-and-Forget". Ralph Tier 2 checks every script-invoking commit lists the verification step. AP #12 provides the surfaces; AP #16 enforces reading them.
+**Enforcement**: STANDARDS.md "Monitor, Don't Fire-and-Forget". Ralph Sonnet tier checks every script-invoking commit lists the verification step.
 
 ---
 
@@ -358,20 +356,11 @@ Before flagging any operator identifier that appears in the public `SST3-AI-Harn
 
 **Evidence**: 2026-04-15 — subagents were stopping at 50%, 70%, 80% context REMAINING (far below the actual stop threshold) with self-commentary like *"old habit from earlier sessions, user-rule caution that doesn't apply here. Executing — no more stops until 80% context or done."* The agent catches itself, but only after wasting user time. User quote: *"they are stopping randomly for no reason... it's like 80%, 70%, 50% remaining, yet they keep stupidly stopping"*.
 
-**Rule — Keep Going Until Done (the never-give-up half is unchanged; only the compaction trigger flips):**
-Do not stop mid-phase for permission, confirmation, or a "check in". Never give up half-done and never re-ask a question the goal already answers. Stop only for:
-1. Context approaching ~50% remaining (~500K of 1M, ~100K of 200K) — on long / multi-phase work the agent AUTOMATICALLY runs `/handover`, posts a checkpoint, then compacts and CONTINUES post-compact; it does NOT wait for the operator to decide. Never operate below 50% remaining. Near-completion exemption: ~2-3 turns from done at ~51% remaining → finish it. Short tasks never reach 50% remaining.
-2. Irreversible destructive action needing user consent (force-push, rm -rf, drop table, branch deletion)
-3. Genuinely stuck after investigation (not as a first-response-to-friction reflex)
-4. Task actually complete
-
-Phase checkpoints post a comment to the Issue — they DO NOT pause work. Post the comment and continue. Compaction is a CONTINUATION mechanism, not premature stopping: `/handover` + compact + resume keeps quality high across long iterate-until-met work without ever giving up half-done.
-
-**Threshold update (2026-06-27):** the prior "compact only at ~80% used / burn the whole 1M window first" rule was 200K-era logic over-applied to 1M. At 200K, 50% remaining (~100K of 200K) was tight, so spending it made sense; at 1M, 50% remaining (~500K of 1M) is roomy, so dropping below it needlessly degrades quality on exactly the long iterative work where quality matters most. New rule: stay above 50% remaining; when remaining nears ~50%, `/handover` + compact, then CONTINUE. Supersedes the interim 2026-04-15 "70% warn / 80% stop" recalibration (itself a 200K-era note) — that pairing is history, not the live threshold.
+**Rule**: STANDARDS.md "Keep Going Until Done" (the 4 stops, phase checkpoints post and continue, and the 2026-06-27 threshold update). The Evidence above predates that update.
 
 **Do / Don't:**
 - ✓ DO: post phase checkpoint to Issue, immediately start next phase
-- ✓ DO: on long / multi-phase work, auto-`/handover` + compact + continue as remaining nears ~50%
+- ✓ DO: on long / multi-phase work, as remaining nears ~50%, write the handover and stop with `Needs you: /compact`, then continue after it
 - ✓ DO: confirm before destructive actions only
 - ✗ DON'T: stop to ask "should I continue?" when nothing destructive is pending
 - ✗ DON'T: treat "transparently communicate the action" as "pause and wait"
@@ -413,7 +402,7 @@ Phase checkpoints post a comment to the Issue — they DO NOT pause work. Post t
 11. Markdown voice-prose AI-tells — STANDARDS.md "Voice Content Protection (Marker-Driven)", AP #15
 12. AC prose → code file:line evidence mapping — WORKFLOW.md Stage 4, `user-review-checklist.md` §1
 
-**How to apply, dynamic-dispatch 5 subtypes, Ralph tier-split enforcement, RESULT-block discipline, fallback recipes**: canonical procedure lives in STANDARDS.md "Structural Code Queries" (pre-query gate + three-signal contract + raw-tool cross-validation moments + AI-agent fallback heuristic + Issue #456 exit-127 semantics); `../reference/tool-selection-guide.md` "Decision Tree: Code-Understanding Queries" (4-quadrant matrix); `../docs/guides/code-query-playbook.md` (dynamic-dispatch 5-subtype belt-and-braces, fallback recipes, synonym sweeps, cadence). `mcp_graph_available` first-line rule + availability test: `../ralph/_wrapper-lane-preconditions.md`. Ralph haiku/sonnet/opus review files contain per-tier under-use + over-trust enforcement criteria (haiku=under-use evidence gate, sonnet=under-use+over-trust logic check, opus=full compliance).
+**How to apply, dynamic-dispatch 5 subtypes, Ralph tier-split enforcement, RESULT-block discipline, fallback recipes**: canonical procedure lives in STANDARDS.md "Structural Code Queries" (pre-query gate + three-signal contract + raw-tool cross-validation moments + AI-agent fallback heuristic + Issue #456 exit-127 semantics); `../reference/tool-selection-guide.md` "Decision Tree: Code-Understanding Queries" (4-quadrant matrix); `../docs/guides/code-query-playbook.md` (dynamic-dispatch 5-subtype belt-and-braces, fallback recipes, synonym sweeps, cadence). Wrapper-lane availability test + fallback-evidence rule: `../ralph/_wrapper-lane-preconditions.md`. Ralph Sonnet and Opus review files contain per-tier under-use + over-trust enforcement criteria (Sonnet = under-use + over-trust logic check, Opus = full compliance).
 
 **Self-Healing**: caught reaching for `Agent(Explore)` on a who-calls question in a supported language with the wrapper-lane available → stop, run `bash $SST3/sst3-code-callers.sh` first, narrow the subagent prompt with the result. Caught trusting a "no results" without spot-checking → read one matching file from the area and confirm, then proceed.
 
@@ -428,7 +417,7 @@ Phase checkpoints post a comment to the Issue — they DO NOT pause work. Post t
 
 **Why it happens**:
 - The MCP tool schema is **deferred** by the Claude Code harness and the agent sees only the tool name — calling it directly errors out with `InputValidationError`, so the agent falls back to comments without ever loading the schema via `ToolSearch`. (Canonical fix: STANDARDS.md "MCP Tool Schema Loading".)
-- Active workflow prompts (Leader.md, SST3-solo.md) historically lacked a strong "MUST invoke" directive; strong wording lived only in `../archive/ORCHESTRATOR.md:738-763` (archived historical source; canonical post-#429 location is `../reference/tool-selection-guide.md` Example 2).
+- Active workflow prompts (Leader.md, SST3-solo.md) historically lacked a strong directive to invoke the checkbox tool; strong wording lived only in `../archive/ORCHESTRATOR.md:738-763` (archived historical source; canonical post-#429 location is `../reference/tool-selection-guide.md` Example 2).
 - Model regressions — commit `b9cf036` (2026-04-08, Opus 4.6) cut the canonical `Example 1` + `Example 2` blocks from `../reference/tool-selection-guide.md`, removing the copy-paste template agents relied on. Restored in #429.
 - 1M-context "Keep Going Until Done" (AP #17) paradigm encouraged batched narrative over per-deliverable governance updates — the failure mode this AP documents explicitly.
 
@@ -443,14 +432,13 @@ AP #17 and AP #20 are **complementary, not contradictory**. AP #17 means: do not
 - If the tool returns `InputValidationError` (deferred schema), load via `ToolSearch(select:mcp__github-checkbox__update_issue_checkbox,...)` per STANDARDS.md "MCP Tool Schema Loading" — never silent-fallback to comments.
 - Comment checkpoints SUPPLEMENT checkbox updates (narrative context, blockers, next steps) — they do NOT REPLACE them.
 - Stage 4 Verification Loop "Checkbox-MCP coverage gate" fails if the mismatch is detected — retroactively close boxes with evidence before merge.
-- Ralph Review tiers (haiku / sonnet / opus) independently verify MCP-sourced evidence at review time — external defence-in-depth on top of agent self-enforcement.
 
 **Tier-A Automation (post-commit hook + sentinel + GHA processor — #477 Theme 6)**:
 
 The manual `mcp__github-checkbox__update_issue_checkbox` invocation is the canonical floor. On top of that, dotfiles#477 Phase 6 ships an opportunistic automation layer that auto-ticks Tier-A boxes whose AC text references files touched by a Stage 4 commit:
 
-1. **Post-commit hook** (`.pre-commit-config.yaml` registers `sst3-tier-a-auto-tick` at the post-commit stage). Fires after every commit. Runs `<your-dotfiles-clone>/SST3/scripts/sst3-tier-a-auto-tick.py` which: (a) parses the commit message's `Phase: 4` trailer + `(#N Phase M ...)` subject; (b) queries the parent Issue body via `gh issue view`; (c) extracts Tier-A `[ ]` boxes in phase M; (d) for each box whose AC text references a file touched by the commit, accumulates an entry into `SST3-metrics/.tier-a-auto-tick/<issue#>-<phase>.json`. Graceful degrade: any failure → exit 0 + stderr log (post-commit MUST NOT block the commit chain).
-2. **GitHub Actions processor** (`.github/workflows/tier-a-auto-tick.yml`). Fires on push to `solo/issue-*` OR `worktree-solo\+issue-*` branches (and on `workflow_dispatch`). **Copy that backslash.** The second pattern is the EnterWorktree-renamed canonical form per the dotfiles#488 Fix-A worktree-first isolation model — `EnterWorktree` substitutes `/` → `+` because git refspecs cannot contain `/` in worktree branch names — and a GitHub Actions branch filter treats a bare `+` as a QUANTIFIER, so the unescaped `worktree-solo+issue-*` this line carried until dotfiles#565 matched NOTHING and the processor no-opped on every Stage-4 commit for the entire life of the worktree isolation model. Without the escaped trigger pattern the GHA processor silently no-ops on every Stage-4 commit in the canonical isolation model (dotfiles#495 Stage 5 L1-G — same class of defect Ralph Tier 3 caught for `parse_issue_from_branch`, but at the workflow layer). For each sentinel: GET the Issue body via `gh api`, regex-replace the unchecked box anchored on `**(<ac_id>)**` with `[x]`, append a Proof of Work line `- PoW [<ac_id>]: <evidence> (auto-ticked via tier-a-auto-tick.yml)`, PATCH the Issue body via `gh api`. Then delete processed sentinels and commit cleanup with `[skip ci]` + `Phase: 4` trailer.
+1. **Post-commit hook** (`.pre-commit-config.yaml` registers `sst3-tier-a-auto-tick` at the post-commit stage). Fires after every commit. Runs `<your-dotfiles-clone>/SST3/scripts/sst3-tier-a-auto-tick.py` which: (a) parses the commit message's `Phase: 4` trailer + `(#N Phase M ...)` subject; (b) queries the parent Issue body via `gh issue view`; (c) extracts Tier-A `[ ]` boxes in phase M; (d) for each box whose AC text references a file touched by the commit, accumulates an entry into `SST3-metrics/.tier-a-auto-tick/<issue#>-<phase>.json`. Graceful degrade: any failure → exit 0 + stderr log (post-commit does not block the commit chain).
+2. **GitHub Actions processor** (`.github/workflows/tier-a-auto-tick.yml`). Fires on push to `solo/issue-*` OR `worktree-solo\+issue-*` branches (and on `workflow_dispatch`). **Copy that backslash.** The second pattern is the EnterWorktree-renamed canonical form per the dotfiles#488 Fix-A worktree-first isolation model — `EnterWorktree` substitutes `/` → `+` because git refspecs cannot contain `/` in worktree branch names — and a GitHub Actions branch filter treats a bare `+` as a QUANTIFIER, so the unescaped `worktree-solo+issue-*` this line carried until dotfiles#565 matched NOTHING and the processor no-opped on every Stage-4 commit for the entire life of the worktree isolation model. Without the escaped trigger pattern the GHA processor silently no-ops on every Stage-4 commit in the canonical isolation model (dotfiles#495 Stage 5 L1-G — same class of defect Ralph Opus caught for `parse_issue_from_branch`, but at the workflow layer). For each sentinel: GET the Issue body via `gh api`, regex-replace the unchecked box anchored on `**(<ac_id>)**` with `[x]`, append a Proof of Work line `- PoW [<ac_id>]: <evidence> (auto-ticked via tier-a-auto-tick.yml)`, PATCH the Issue body via `gh api`. Then delete processed sentinels and commit cleanup with `[skip ci]` + `Phase: 4` trailer.
 
 **Manual MCP override remains the AP #20 fallback** when the automation is unavailable (network failure, GHA disabled, sentinel write blocked, AC text drift away from box-text matcher). The Verification Loop Layer 3 + Stage 5 checkbox-coverage audit STILL run regardless — they enforce the 100% Tier A coverage invariant whether automation or manual closed the boxes.
 
@@ -460,13 +448,13 @@ The manual `mcp__github-checkbox__update_issue_checkbox` invocation is the canon
 - Box-text matching is anchored on the `**(<ac_id>)**` prefix for resilience against text drift in box body wording. AC text drift requires manual MCP override.
 - Automation fires only on Stage 4 (Leader stage) commits (`Phase: 4` trailer). Other stages' commits are no-op.
 
-**Canonical invocation points**: `../claude/commands/Leader.md` Guardrails block + `../claude/commands/SST3-solo.md` "Governance Enforcement" section. Rule lives there; this AP documents the failure mode.
+**Canonical invocation points**: `../claude/commands/Leader.md` Stage 4 step 3a (Layer 1) + `../workflow/WORKFLOW.md` Verification Loop "Checkbox-MCP coverage gate" (Layer 3) run this rule; the rule lives here.
 
 **Cadence — two-tier rule**:
 - **Tier A — Phase-deliverable checkboxes** (concrete file edit / commit / function / section / example named in Acceptance Criteria Phase 1..N): **STRICT interleaving required**. Close each with `update_issue_checkbox` + evidence within the same phase's commit window. Cluster-at-end violates AP #20.
-- **Tier B — Cross-cutting meta-checkboxes** (Triple-Check Gate items, Engineering Requirements meta-items, Cleanup Requirements, Verification Loop self-gates, PREREQUISITE CHECKPOINT, Expected Behavior post-conditions): **batched-at-end acceptable**. These describe conditions observable only post-all-phases — closing them mid-phase would be dishonest. Ralph Opus (Tier 3) audits this distinction via `../ralph/opus-review.md` "Checkbox-MCP Drift Audit" classification heuristic.
+- **Tier B — Cross-cutting meta-checkboxes** (Triple-Check Gate items, Engineering Requirements meta-items, Cleanup Requirements, Verification Loop self-gates, PREREQUISITE CHECKPOINT, Expected Behavior post-conditions): **batched-at-end acceptable**. These describe conditions observable only post-all-phases — closing them mid-phase would be dishonest. Stage 5's checkbox-coverage audit checks this distinction (`../standards/stage-5/post-implementation-review-procedure.md`); when in doubt, an Acceptance Criteria item is Tier A.
 
-**See also**: STANDARDS.md "MCP Tool Schema Loading" (canonical ToolSearch rule), STANDARDS.md "Governance Evidence Signal (Canonical)" (canonical audit signal — Proof of Work body section, added #431 Phase 1), `../reference/tool-selection-guide.md` Example 2 (canonical evidence-requirements table), AP #17 (Keep Going Until Done — complementary discipline), `../ralph/opus-review.md` Checkbox-MCP Drift Audit (codependent — do not edit in isolation, see #429 Phase 9 + #431 Phase 2a).
+**See also**: STANDARDS.md "MCP Tool Schema Loading" (canonical ToolSearch rule), STANDARDS.md "Governance Evidence Signal (Canonical)" (canonical audit signal — Proof of Work body section, added #431 Phase 1), `../reference/tool-selection-guide.md` Example 2 (canonical evidence-requirements table), AP #17 (Keep Going Until Done — complementary discipline), `../standards/stage-5/post-implementation-review-procedure.md` checkbox-coverage audit (the Tier-A cadence check).
 
 ---
 
@@ -495,14 +483,14 @@ The manual `mcp__github-checkbox__update_issue_checkbox` invocation is the canon
 **Evidence**: `dotfiles#448` Stage 4 friction note "cd-drift: `cd ../SST3-AI-Harness && git status` consumed the implicit cwd assumption" → bullet captured for AP #16 working notes update in a follow-up Issue → applied here in #460 Phase 9.
 
 **How to apply**: Two exemption-classes both explicitly permitted:
-- (a) **pure git subcommands**: use `git -C <path> <subcmd>` (no CWD change at all). MANDATORY for any cross-repo git operation. Examples: `git -C ../SST3-AI-Harness status`, `git -C $HOME/DevProjects/voice-staging log --oneline`.
+- (a) **pure git subcommands**: use `git -C <path> <subcmd>` (no CWD change at all). Use it for every cross-repo git operation. Examples: `git -C ../SST3-AI-Harness status`, `git -C $HOME/DevProjects/voice-staging log --oneline`.
 - (b) **non-git commands** (pre-commit install, bash scripts, custom binaries): use a **subshell-protected** form `(cd <path> && command)` so the CWD change is scoped to the subshell and dies with it. Existing canonical examples explicitly permitted: the `(cd "$repo_dir" && pre-commit install ...)` subshell in `../dotfiles/scripts/install.sh`, and the `(cd "$WORKTREE"; bash ...)` worktree subshell in `../scripts/sst3-code-at-ref.sh` — cited by stable code snippet rather than line number, because line citations to these files drift on every edit (this very example drifted 228→361→390 across #507/#509; a brittle line number is itself the AP-#22-adjacent fragility).
 
 Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited** in any script that has commands following the cd. A `cd -` pattern is fragile (skipped on early-exit / set -e); prefer subshell.
 
 **Enforcement**: pre-commit hook `../scripts/check-ap22-cross-repo-cd.sh` (on shell/Python script edits) reports by file:line each `cd <path> && git ` in canonical script dirs not wrapped in subshell parens.
 
-**Related**: AP #16 (Fire-and-Forget Script Execution — cd-drift surfaces there as a verification gap); STANDARDS.md / CLAUDE.md branch safety — under the worktree-per-agent canonical (dotfiles#488 Fix-A) each Stage-4 agent works in its own isolated worktree (own working dir + HEAD + index), so "NEVER switch branches" is the *in-worktree* invariant (correct inside an isolated worktree). cd-drift is *more* dangerous under this model, not less: a wrong-repo / wrong-worktree CWD lands `git` work in the wrong isolated tree, defeating the very isolation the worktree provides.
+**Related**: AP #16 (Fire-and-Forget Script Execution — cd-drift surfaces there as a verification gap); CLAUDE.md "Branch Safety" (worktree-per-agent, dotfiles#488 Fix-A): cd-drift is *more* dangerous under that model, not less: a wrong-repo / wrong-worktree CWD lands `git` work in the wrong isolated tree, defeating the very isolation the worktree provides.
 
 ---
 
@@ -535,7 +523,7 @@ Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited*
 - If re-audit surfaces a previously-missed rule: apply fix + cross-reference inline at the canonical site so the same rule isn't dropped again
 - Do NOT auto-trigger re-audit; require explicit operator authorisation
 
-**Cross-Reference**: STANDARDS.md "Double-Guardrail Principle" → "Skill-Canonical Audit Template (Comprehensive Walk)" subsection. Companion rule: AP #14 (Multi-Layer Subagent Discipline) — different angles per layer + main-agent verification. AP #23 ensures the audit is comprehensive at the SCOPE level; AP #14 ensures multiple angles cover the same scope.
+**Cross-Reference**: STANDARDS.md "Double-Guardrail Principle" → "Skill-Canonical Audit Template (Comprehensive Walk)" subsection. Companion rule: AP #14 (Unverified or Single-Angle Subagent Use) — a second pass from a different angle + main-agent verification. AP #23 ensures the audit is comprehensive at the SCOPE level; AP #14 ensures multiple angles cover the same scope.
 
 ---
 
@@ -544,7 +532,7 @@ Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited*
 
 **Problem**: When introducing, modifying, or removing a marker substring (error-message partition string, counter name, diagnostic flag, feature-gate literal, status-enum value, log-line prefix), implementing the change at the obvious emission point WITHOUT enumerating and auditing every other site that emits / reads / references / asserts that substring. The scope-incomplete change lands with one of two failure modes: (a) **orphaned/stale references** in test fixtures, mocks, guard clauses, or downstream aggregation logic that silently skip the new wording; (b) **non-deterministic split** where some emission paths use the new substring and others retain the old one, creating downstream inconsistency that surfaces only under certain load patterns.
 
-**doc-emit-site extension (#498 F-17 — dotfiles#468 evidence)**: marker substring changes apply to BOTH code emit sites AND documentation emit sites. dotfiles#468 evidence: a `13/13` invariant count appeared in 5 different documentation locations (CLAUDE.md homelab section, phase5-gate.ps1 banner, two runbook references, and one Issue-body example block); a phase-count update changed the *.ps1 emitter but missed the 5 doc references, leaving stale `13/13` quotes scattered across the canon. Stage 1 enumeration MUST grep `--include='*.md'` `--include='*.txt'` alongside the code globs (the doc-emit class is in scope, not an afterthought); Stage 4 Gate 1 count-drift check MUST cover doc references too. doc-emit-sites fail the same way code-emit-sites fail: silent inconsistency, surfaced only at the next audit.
+**doc-emit-site extension (#498 F-17 — dotfiles#468 evidence)**: marker substring changes apply to BOTH code emit sites AND documentation emit sites. dotfiles#468 evidence: a `13/13` invariant count appeared in 5 different documentation locations (CLAUDE.md homelab section, phase5-gate.ps1 banner, two runbook references, and one Issue-body example block); a phase-count update changed the *.ps1 emitter but missed the 5 doc references, leaving stale `13/13` quotes scattered across the canon. In Stage 1 enumeration, grep `--include='*.md'` `--include='*.txt'` alongside the code globs (the doc-emit class is in scope, not an afterthought); make the Stage 4 Gate 1 count-drift check cover doc references too. doc-emit-sites fail the same way code-emit-sites fail: silent inconsistency, surfaced only at the next audit.
 
 **Evidence**: project-a#1450 + #1451 — error-marker partition introduction. Implementer changed the emission site without running `grep -rn -F` over the codebase, missing 2-3 downstream references per feature. Stage 4 sample passed locally because the sample exercised the changed emission path; downstream aggregation logic that referenced the OLD marker silently dropped the new emissions. Surfaced only at production observation. Issue #1448 follow-up: same class of bug, different feature (status enum partition). See `SST3-metrics/leader-feedback/feedback-project-a-1450.md` + `feedback-project-a-1451.md` for the authoritative trail. Filed as #477 Theme 2 (this Issue, Phase 4).
 
@@ -560,7 +548,7 @@ Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited*
 - The change is applied at the emitter without prior enumeration (no Stage 1 `grep -rn -F '<exact_literal>'` evidence in research file)
 
 **Prevention**:
-- ✓ DO: Run `grep -rn -F '<exact_literal>' src/ tests/ scripts/ --include='*.py'` (or per-language equivalent) at Stage 1 BEFORE any implementation. Record count + per-site triage (emission / fixture / mock / stale) in research file as "Known Emit Sites: (N)".
+- ✓ DO: Run `grep -rn -F '<exact_literal>' src/ tests/ scripts/ --include='*.py'` (or per-language equivalent) at Stage 1 BEFORE any implementation. Record count + per-site triage (emission / fixture / mock / stale) in the research file and carry it into the Issue body as "Known Emit Sites: (N)".
 - ✓ DO: At Stage 4 Gate 1, re-run the same grep AND confirm count matches Stage 1 baseline. Mismatch (new sites added without scope expansion) = FAIL.
 - ✓ DO: Use `-F` (fixed-string) flag — marker literals often contain regex metacharacters that get mis-interpreted under default `-E`.
 - ✗ DON'T: Trust the change is scope-complete because the obvious emitter was updated. Marker scope is mechanical, not semantic.
@@ -581,7 +569,7 @@ Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited*
 - `.claude/commands/Leader.md` Stage 1 step 2.1 (Marker-enumeration angle subagent dispatch).
 - `WORKFLOW.md` Verification Loop "Marker-substring enumeration (AP #24)" checkbox (Stage 4 Gate 1).
 
-**Codependencies**: AP #18 (Sample Invocation) — both fire when marker change affects pipeline; AP #10 (Search Before Adding) — adjacent failure mode (duplicate vs incomplete change); AP #14 (Multi-Layer Subagent Discipline) — Layer-2 adversarial gap-finder catches missed marker sites that Layer-1 generic-angle coverage misses.
+**Codependencies**: AP #18 (Sample Invocation) — both fire when marker change affects pipeline; AP #10 (Search Before Adding) — adjacent failure mode (duplicate vs incomplete change); AP #14 (Unverified or Single-Angle Subagent Use) — Layer-2 adversarial gap-finder catches missed marker sites that Layer-1 generic-angle coverage misses.
 
 **See also**: STANDARDS.md "Marker-Substring Discipline".
 
@@ -590,9 +578,9 @@ Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited*
 <!-- stages: 3, 4, 5 -->
 ## Anti-Pattern #25: Twisting operator-supplied Content
 
-**The pattern**: Integrating operator-supplied content (a rough paragraph, sentence, point he wrote) into a draft — blog, LinkedIn, CV, cover letter — and silently reshaping its interpretive frame while "polishing": adding qualifiers ("at that size", "by comparison", "fundamentally"), dropping his hedges ("probably", "just"), or reframing a comparison as a verdict (`costs vs value` → `costs outweigh value`). The surface words can be near-identical; the reader's interpretation is not. The marker-driven voice guard (AP #15) catches banned WORDS — it is structurally blind to semantic FRAME drift.
+**The pattern**: Integrating operator-supplied content (a rough paragraph, sentence, point he wrote) into a draft — blog, LinkedIn, CV, cover letter — and silently reshaping its interpretive frame while "polishing": adding qualifiers ("at that size", "by comparison", "fundamentally"), dropping his hedges ("probably", "just"), or reframing a comparison as a verdict (`costs vs value` → `costs outweigh value`). The surface words can be near-identical; the reader's interpretation is not.
 
-**Why it happens**: The instinct to "improve / sharpen / tighten" prose comes from training on generic blog-writing. the operator writes rough thoughts to AI specifically to have them turned into publishable prose, so SOME editing is mandatory — which makes the boundary (clean up = allowed, twist = forbidden) easy to overshoot. Over-correcting the other way (verbatim copy-paste of his rough phrasing) is the symmetric failure and equally wrong — it defeats the point of having an editor.
+**Why it happens**: The instinct to "improve / sharpen / tighten" prose comes from training on generic blog-writing. the operator writes rough thoughts to AI specifically to have them turned into publishable prose, so SOME editing is mandatory — which makes the boundary (clean up = allowed, twist = forbidden) easy to overshoot.
 
 **Evidence**: 2026-05-12 meeting-notes blog publish session — three same-session catches: (1) fabricated "I forget stuff" workflow the operator never had (sibling memory `internal-handwriting-memory`); (2) "old laptop in lab cupboard" mis-framing in 4 places — NAD9 is the main production machine (`internal-production-memory`); (3) `costs vs value` twisted to `outweigh the value at that size, by comparison` — 3 qualifiers added, comparison-frame → verdict-frame. Operator double-correction, verbatim: *"can you please read my wordss careful and not make assumptions or twist it?"* and *"I didn't say you have to literal phrase what I wrote, I write in rough to you, so just copying and pasting what I write to you, what's the point? I may as well do it myself? I said dont twist my words or do weird shit to it!"*
 
@@ -602,7 +590,7 @@ Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited*
 
 **Self-Healing**: Caught twisting (self-caught or at user review) → restore the operator's interpretive frame, re-apply ONLY grammar/flow polish, show the diff against his literal phrasing. If a draft already shipped with a twist, treat it as a voice regression: revert the frame, keep the clean-up, document which qualifier / hedge / reframe was the twist so the same one is not re-introduced.
 
-**Enforcement**: STANDARDS.md "Polish vs Twist (Semantic Frame Preservation)" (canonical rule). Ralph `sonnet-review.md` "Voice-Frame Preservation (semantic)" angle — subagent-only; no programmatic detector is architecturally possible (`voice_rules.py` has no source-vs-draft input channel; the canonical example has 0% lexical separability). Leader.md Stage 3 + Stage 5 skill-canonical twist sub-prompt when `invoked_skill ∈ {blog, voice-doc-repo}` and prose is in-diff. Memory `feedback_use_hoi_literal_phrasing_no_twist.md` is the ≤30-line pointer. Companion: AP #15 (Voice Prose Without iamhoi Markers — lexical guard; AP #25 is its semantic-frame sibling).
+**Enforcement**: STANDARDS.md "Polish vs Twist (Semantic Frame Preservation)" (canonical rule; it also says why no programmatic detector is possible). Ralph `sonnet-review.md` "Voice-Frame Preservation (semantic)" angle — subagent-only. Leader.md Stage 3 + Stage 5 skill-canonical twist sub-prompt when `invoked_skill ∈ {blog, voice-doc-repo}` and prose is in-diff. Memory `feedback_use_hoi_literal_phrasing_no_twist.md` is the ≤30-line pointer. Companion: AP #15 (Voice Prose Without iamhoi Markers — lexical guard; AP #25 is its semantic-frame sibling).
 
 ---
 
@@ -616,12 +604,12 @@ Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited*
 **Evidence**: same class as AP #18's #1424 — a window-aware downstream rejected rows that a window-agnostic pre-flight reported as covered; the COMPONENT tests passed, only the full system (real DB + real downstream consumer) revealed the schema/contract drift, caught operationally not by the suite. The general lesson the operator stated (verbatim Source block, originating Issue): the system test is "taking the car for a driving test ... everything is working together no breakage and the results are expected as intended" — distinct from the engine (component) running.
 
 **Prevention**:
-- ✓ DO: For whole-system-blast-radius changes, run the E2E Tier against the real environment (real DB, real downstream consumers, real interfaces) before close. **E2E tests MUST reuse production code paths** (calculators, order gateways, price validation, the real CLI) — never build parallel test logic; search production code before writing any helper. Verify downstream consumers actually succeeded, not just exit code 0. For a change a person sees rendered, picture every touched page at each declared viewport and READ every picture before calling it done (STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3).
+- ✓ DO: For whole-system-blast-radius changes, run the E2E Tier against the real environment (real DB, real downstream consumers, real interfaces) before close. **Make E2E tests reuse production code paths** (calculators, order gateways, price validation, the real CLI) — never build parallel test logic; search production code before writing any helper. Verify downstream consumers actually succeeded, not just exit code 0. For a change a person sees rendered, picture every touched page at each declared viewport and READ every picture before calling it done (STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3).
 - ✗ DON'T: Treat a single-component sample (AP #18 Workflow Tier) as system proof. Build a parallel mock pipeline that never touches the real schema/contract. Skip E2E because "Workflow passed". Close a rendered-page change on green tests or DOM text without reading its pictures, or wait to be asked for them.
 
 **Self-Healing**: Caught about to close a whole-system change with no E2E run → run it first against the real environment. Already closed → reopen, run the E2E Tier, add the missing system test reusing production paths.
 
-**Enforcement**: STANDARDS.md "Three-Tier Testing Framework" → E2E Tier (canonical tier definition; absorbs the former STANDARDS heading "E2E Tests Must Reuse Production Code", now a pointer here). WORKFLOW.md Verification Loop E2E-Tier checkbox; Ralph `sonnet-review.md` E2E-Tier system gate; issue-template.md PREREQUISITE E2E-Tier bullet. Companion: AP #18 (Workflow Tier — the component gate; AP #26 is the system gate above it). The BUILD-vs-USE rule (STANDARDS.md "Three-Tier Testing Framework") governs WHEN the E2E Tier must fire vs merely exist. Rendered pages: `claude/hooks/sst3-page-review.sh` (PostToolUse `Edit|Write` and `Read`, PreToolUse `Bash`, `Stop`) holds Stop and a push to the default branch until every touched page has a picture at each declared viewport, newer than its last edit, Read in the session (dotfiles#583).
+**Enforcement**: STANDARDS.md "Three-Tier Testing Framework" → E2E Tier (canonical tier definition; absorbs the former STANDARDS heading "E2E Tests Must Reuse Production Code", now a pointer here). WORKFLOW.md Verification Loop E2E-Tier checkbox; Ralph `sonnet-review.md` E2E-Tier system gate; issue-template.md PREREQUISITE E2E-Tier bullet. Companion: AP #18 (Workflow Tier — the component gate; AP #26 is the system gate above it). The BUILD-vs-USE rule (STANDARDS.md "Three-Tier Testing Framework") governs WHEN the E2E Tier must fire vs merely exist. Rendered pages: `claude/hooks/sst3-page-review.sh` (rule: STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3; dotfiles#583).
 
 ---
 
@@ -639,11 +627,11 @@ Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited*
 <!-- stages: 3, 4 -->
 ## Anti-Pattern #28: Acting on Appearance or Memory Rather Than Source of Intent (Source-of-Intent Verification)
 
-**The pattern**: consolidating, rewriting, or reversing based on how something *looks* or what memory says, rather than the source of intent. Three recurring instances: (1) consolidating "duplicate" files that are actually propagation-managed — confirm by reading `drift-manifest.json` BEFORE consolidating; (2) bulk cross-repo rewrites that treat every reference identically — classify each as pointer vs predicate first; (3) reversing a documented deferral — retrieve the rationale comment URL and confirm it still applies before reversing.
+**The pattern**: consolidating, rewriting, or reversing based on how something *looks* or what memory says, rather than the source of intent.
 
 **Prevention**: read the source of intent (manifest, rationale comment, contract) before any consolidate / rewrite / reverse. Appearance and memory are hypotheses; the source decides (AP #14c at the artifact level). Worked-example catalogue: `../standards/stage-4/source-of-intent.md`.
 
-**Enforcement**: Leader.md Stage 3 step 4 (source-verify-before-acting); dotfiles#516 AC 4.1.
+**Enforcement**: `stage-3/sanity-check-procedure.md` step 4 (source-verify-before-acting); dotfiles#516 AC 4.1.
 
 ---
 
@@ -652,9 +640,9 @@ Bare `cd <path>` without subshell-protection or trailing `cd -` is **prohibited*
 
 **The pattern**: asserting a contract, parameter mode, endpoint behaviour, file absence, or tool availability from appearance or memory rather than a live probe. "The endpoint accepts POST", "the param is read-only", "that file doesn't exist", "the tool isn't installed", "the deploy succeeded" — each is a HYPOTHESIS until a probe command's output confirms it. The recurring failure: code is written against the assumed contract, ships, and the assumption turns out false at runtime (Stage 5 finds "code written" but the stated goal was never met in the live ledger/log/DB).
 
-**Prevention**: before asserting any contract / param mode / endpoint behaviour / file absence / tool availability — run a live probe command and capture its output inline. Treat absence as an unverified hypothesis (a `grep` returning nothing proves your grep, not the world). For "X is done / deployed / met" claims at Stage 5: read the live state (ledger row, log line, DB value, CI conclusion), not just the diff. Endpoint probes use non-side-effecting verbs (`OPTIONS` / `GET /openapi.json` / `--head`), NEVER a live `POST` against a side-effecting route. Worked-example catalogue + the per-target probe recipes: `../standards/stage-5/probe-before-assert.md`.
+**Prevention**: before asserting any contract / param mode / endpoint behaviour / file absence / tool availability — run a live probe command and capture its output inline. Treat absence as an unverified hypothesis (a `grep` returning nothing proves your grep, not the world). For "X is done / deployed / met" claims at Stage 5: read the live state (ledger row, log line, DB value, CI conclusion), not just the diff. Worked-example catalogue + the per-target probe recipes (non-side-effecting endpoint probes, exact Postgres counts): `../standards/stage-5/probe-before-assert.md`.
 
-**Enforcement**: Leader.md Stage 5 step 1 (production-state verification L1 angle — read live state post-deploy, not just code-written); WORKFLOW.md Stage 5 CI pre-flight (`gh run list`); cluster `../standards/stage-5/probe-before-assert.md`; dotfiles#516 AC 5.2. Companion: AP #28 (source-of-intent — probe the source before consolidating); AP #14c (verify against source, not subagent memory). For Postgres row-count / row-existence claims specifically: `n_live_tup` / `reltuples` are planner ESTIMATES (0 or stale on bulk-loaded-without-ANALYZE tables) — use an exact `COUNT(*)`, never the estimate (dotfiles#528 AC 6.2; per-target recipe in the cluster file).
+**Enforcement**: `stage-5/post-implementation-review-procedure.md` step 1 (production-state verification L1 angle — read live state post-deploy, not just code-written); WORKFLOW.md Stage 5 CI pre-flight (`gh run list`); cluster `../standards/stage-5/probe-before-assert.md`; dotfiles#516 AC 5.2. Companion: AP #28 (source-of-intent — probe the source before consolidating); AP #14c (verify against source, not subagent memory).
 
 ---
 
@@ -689,7 +677,7 @@ The worktree row is the one that matters for this framework: CLAUDE.md mandates 
 
 **A scrub inside `$( )` protects nothing outside it.** `unset` in a command substitution runs in a subshell. "This hook sources a lib that scrubs" is therefore not coverage; the hook must call the scrub at TOP LEVEL, before its own first git-derived command. Both #569 leaks were authorised by exactly that mistaken inference.
 
-**Prevention**: any hook (or hook-called script) running `git -C <other-repo>` MUST `unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY` (or `env -u` them) before the cross-repo call. **Five variables, not three** (dotfiles#568): the three-variable form documented here until 2026-08-26 misses `GIT_COMMON_DIR`, which overrides `rev-parse --git-common-dir` specifically — the call any repo-identity derivation is built on. #568 shipped the 3-var scrub, had it defeated by `GIT_COMMON_DIR` in the next Ralph round, and only then found that 7 of the 8 hooks probing git identity scrubbed nothing at all. When the probe DERIVES identity (rather than reading a known target), prefer `sst3_scrub_git_env` from `claude/hooks/_lib-repo-identity.sh` over an inline `unset`, so the variable list has one home instead of one per call site — the pattern already used by the wrapper-lane self-test fixtures (`../test-fixtures/*/run.sh`, e.g. `code-review-untested-error/run.sh:30`; 12 fixtures carry it). Test evidence must match the hook class above: a `.git/hooks/*` script is proven by a REAL commit in a scratch repo, a Claude Code hook by an explicit five-variable hostile-env invocation. Either way the proof is by REINTRODUCTION — remove the scrub and confirm the same probe answers about the other repo; a gate that stays green with the defect present is vacuous.
+**Prevention**: in any hook (or hook-called script) running `git -C <other-repo>`, `unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY` (or `env -u` them) before the cross-repo call. **Five variables, not three** (dotfiles#568): the three-variable form documented here until 2026-08-26 misses `GIT_COMMON_DIR`, which overrides `rev-parse --git-common-dir` specifically — the call any repo-identity derivation is built on. #568 shipped the 3-var scrub, had it defeated by `GIT_COMMON_DIR` in the next Ralph round, and only then found that 7 of the 8 hooks probing git identity scrubbed nothing at all. When the probe DERIVES identity (rather than reading a known target), prefer `sst3_scrub_git_env` from `claude/hooks/_lib-repo-identity.sh` over an inline `unset`, so the variable list has one home instead of one per call site — the pattern already used by the wrapper-lane self-test fixtures (`../test-fixtures/*/run.sh`, e.g. `code-review-untested-error/run.sh:30`; 12 fixtures carry it). Test evidence must match the hook class above: a `.git/hooks/*` script is proven by a REAL commit in a scratch repo, a Claude Code hook by an explicit five-variable hostile-env invocation. Either way the proof is by REINTRODUCTION — remove the scrub and confirm the same probe answers about the other repo; a gate that stays green with the defect present is vacuous.
 
 **Enforcement**: Stage-4 implementation rule for any new cross-repo hook; `claude/hooks/tests/test_hook_git_env_scrub.sh` is the class gate, and it DERIVES its family by scanning the hooks directory for files that source `_lib-repo-identity.sh`, so a hook joins the moment it opts in. That gate is the only enforcement: no `ralph/*.md` checklist covers this AP (grep-verified, dotfiles#569 Stage 5).
 
@@ -722,36 +710,28 @@ is the injected `SST3 CONTEXT GAUGE:` line, or `/context`; never an ambient coun
 not point this at the statusline: an agent cannot read a terminal, so an instruction to
 consult one is unfollowable by its own audience. And treat an operator instruction as an
 instruction: if a real measurement disagrees, state the reading in one line and comply. <!-- c4:T23 --> Take a failure's cause from an artefact that records it (log line, exit reason, per-item record), never from an aggregate count.
-Disagreeing with a premise is not a reason to withhold the action.
 
 **Enforcement**: `claude/hooks/sst3-context-gauge-injector.sh` — a `UserPromptSubmit` hook
 that injects the REAL reading (`SST3 CONTEXT GAUGE: …`) on every user message of an
 interactive session, so the correct number is present at the moment the wrong one would
-otherwise be used. It does NOT reach subagents (`UserPromptSubmit` does not fire for
-`Agent` dispatches) — if you are one, a missing gauge line means you have no reading, not
-that context is fine. The gauge refuses rather than guesses where a guess could be badly
-wrong — a non-numeric usage field, a disproved window assumption, or a usage that predates
-a compact boundary yields `cannot measure (<reason>)`, because a confidently wrong reading
-is the defect, not a mere inaccuracy. An unrecognised model is NOT one of those cases: it
-is measured against an assumed 200K and the line says the window was assumed. Do not
-change that to a refusal: refusing every unlisted id silently removes the statusline
-segment for every pre-1M model. Doctrine:
+otherwise be used. It does NOT reach subagents — if you are one, a missing gauge line means
+you have no reading, not that context is fine. Doctrine (when the gauge refuses, and how to
+read it on demand):
 STANDARDS.md "Keep Going Until Done" → "Measuring it — `<total_tokens>` is NOT the context
 gauge". Origin: dotfiles#568, operator-reported across project-a #1652,
 consumer-private-I #2, and dotfiles.
 
 **Prose alone failed:** a rule telling an agent to disregard the only number in front of it loses to that number every turn — supply the correct measurement instead. A documented rule that keeps losing to an ambient signal is evidence the fix is at the wrong level —
-see also the defect-class breaker <!-- c4:T06 --> in `stage-4/ralph-review.md` (a defect class that survives its own remedy needs the
-remedy moved, not repeated).
+see also the defect-class breaker in `stage-4/ralph-review.md`.
 
 <!-- stages: always -->
 ## Anti-Pattern #33: Capping Coverage or Subscription Usage
 
 **The pattern**: a build limits how much it reads (pages a run, lots a catalogue, results a search) or how many Claude calls it makes, to save cost or "to be safe", for no reason the operator gave. The work past the limit is dropped before any rule judges it. An automated review then flags the remaining loops as "no cap" and the build adds more.
 
-**Prevention**: STANDARDS.md "Caps and limits". A limit is set only against spam, blocking or throttling, or for a provider's hard limit, safety, the law or data size, with its reason in a comment beside it. Never to save flat-rate subscription usage, never on coverage. A batch size that still reads everything in the run is fine and says so. Paid spend past a free allowance is a question to the operator with the amount.
+**Prevention**: STANDARDS.md "Caps and limits".
 
-**Enforcement**: `stage-4/ralph-review.md` "The three kinds of finding" (a missing-cap finding on coverage or subscription usage is rejected; a kept limit with no written reason is a GAP); `../ralph/_common-culprits.md`. Origin: operator, 2026-11-23 and 2026-11-24, after a build drafted per-run page caps no one asked for.
+**Enforcement**: `stage-4/ralph-review.md` "The three kinds of finding"; `../ralph/_common-culprits.md`. Origin: operator, 2026-11-23 and 2026-11-24, after a build drafted per-run page caps no one asked for.
 
 ---
 

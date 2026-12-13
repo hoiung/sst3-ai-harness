@@ -16,36 +16,24 @@
 #       Issue that wrote it, and it climbs with every feedback file:
 #         grep -rl ralph_restarts SST3-metrics/leader-feedback/ | wc -l
 #
-# LIMIT — READ THIS BEFORE ASSUMING IT ENFORCES ANYTHING.
-#       The counter OBSERVES; the main agent ENFORCES. `SubagentStop` cannot
-#       block or redirect the main agent's next dispatch, and `SubagentStart`
-#       has no documented blocking capability. Nothing here can stop a further
-#       fix cycle. Enforcement is the main agent acting on the Phase-1 prose.
-#       Canonical statement: standards/stage-4/ralph-review.md.
+# LIMIT  The limit holds for signalled cycles. `--restart` is refused (exit 7) once the
+#       stage has BOUND restarts or an escalation; a second `--escalate` in the stage is
+#       refused the same way. A refusal changes no state. An unsignalled fix cycle is
+#       still invisible: tier events never move the count (9 ralph-review events still
+#       read 0), so a cycle the main agent does not signal is neither counted nor
+#       refused. Canonical statement: standards/stage-4/ralph-review.md.
 #
 # THE COUNTING MODEL — `--restart` is the SOLE authority for the count.
-#       All three tiers dispatch with the same `subagent_type=ralph-review`, so
-#       a round that reaches Opus emits THREE SubagentStop events. Counting
-#       events would over-count restarts by up to 3x, re-creating the exact
-#       ambiguity Phase 0 removes.
-#         * each qualifying event advances `tier_events_in_round` (1..3) and,
+#       Both tiers (Sonnet, then Opus) dispatch with the same
+#       `subagent_type=ralph-review`, so a round that reaches Opus emits TWO
+#       SubagentStop events. Counting events would over-count restarts by up
+#       to 2x, re-creating the exact ambiguity Phase 0 removes.
+#         * each qualifying event advances `tier_events_in_round` (1..2) and,
 #           on overflow, ROUND — both purely for the audit trail;
 #         * RESTARTS is moved by `open_new_round()` and nothing else, and that
 #           is reachable ONLY from `--restart`;
 #         * `--escalate` is the only reset within a stage; `--stage5` opens
 #           Stage 5's own loop at Stage-5 entry (Stage 4's numbers are archived).
-#       THERE IS NO EVENT-DERIVED FLOOR. Unsignalled, the count stays 0 no
-#       matter how many events arrive — 9 ralph-review events still read 0.
-#       An earlier draft of this header promised one ("the event model is the
-#       floor that keeps the count non-zero if the agent forgets") and described
-#       the 4th event as doing `restarts += 1`. Both were true once; the
-#       inference was removed because it fabricated a phantom restart on every
-#       re-run of a clean sequence and double-counted whenever the agent ALSO
-#       signalled. The block at the foot of this file records that removal in
-#       full — this header denied it for one commit, which is precisely the
-#       "rule that states a check the code does not perform" class.
-#       So: if the main agent does not signal, the number is wrong and nothing
-#       will quietly cover for it. That is deliberate.
 #
 # CONTRACT
 #       stdin (event mode) = SubagentStop event JSON. Fields used:
@@ -74,9 +62,11 @@
 #   (stdin JSON)         observe one SubagentStop event
 #   --print-state-path   print the resolved state file path
 #   --print-log-path     print the resolved log file path
-#   --restart            main agent signals a fix cycle
+#   --restart            main agent signals a fix cycle; refused (exit 7) past the
+#                        bound or after the escalation
 #   --escalate           main agent signals the escalation (the one fix agent was
-#                        dispatched): the count resets to zero, boundary logged
+#                        dispatched): the count resets to zero, boundary logged;
+#                        refused (exit 7) when the stage has already escalated
 #   --get                print the current restart count (0 if no state); stderr
 #                        names the issue and worktree it was read for, because
 #                        the key comes from the cwd: run from another Issue's
@@ -97,9 +87,13 @@
 #        5 = state file CORRUPT — it exists but cannot be parsed; refused rather
 #        than answered as 0, because a 0 here would silently reset the bound.
 #        6 = a configuration knob is not a non-negative integer (see below).
-#        THIS LIST IS THE CONTRACT. Every non-zero exit means "the number you
-#        wanted does not exist" — never "the number is 0". Callers that read
-#        --get MUST check the status; 3, 5 and 6 all print nothing on stdout.
+#        7 = REFUSED — a --restart past the bound or after the escalation, or a
+#        second --escalate in the stage; nothing was written, and the message
+#        names the next allowed step. Never shared with 5: the corrupt-state
+#        message invites deleting the state file.
+#        THIS LIST IS THE CONTRACT. Exits 3-6 mean "the number you wanted does
+#        not exist" — never "the number is 0". Callers that read --get MUST check
+#        the status; 3, 5 and 6 all print nothing on stdout.
 #        (5 and 6 shipped before this line documented them. An undocumented
 #        silent-no-count channel is the same defect as a silent zero.)
 #
@@ -110,7 +104,7 @@ STATE_DIR="${SST3_RALPH_COUNTER_STATE_DIR:-$HOME/.claude/hooks/ralph-restart-sta
 LOG="${SST3_RALPH_COUNTER_LOG:-$HOME/.claude/hooks/ralph-restart-counter.log}"
 LOG_MAX_BYTES="${SST3_RALPH_COUNTER_LOG_MAX_BYTES:-5242880}"
 BOUND="${SST3_RALPH_RESTART_BOUND:-2}"   # same default in sst3-subagent-result-parser.sh (bound=)
-TIERS_PER_ROUND="${SST3_RALPH_TIERS_PER_ROUND:-3}"
+TIERS_PER_ROUND="${SST3_RALPH_TIERS_PER_ROUND:-2}"
 
 # These three knobs are interpolated into arithmetic and `[[ -gt ]]`. Raw, they
 # fail in three different silent-or-cryptic ways, all measured:
@@ -144,11 +138,9 @@ MATCH_AGENT="${SST3_RALPH_AGENT_TYPE:-ralph-review}"
 # Read-only mode. An AC verification command is EXECUTED by every Ralph reviewer
 # (the agent definition tells them "a command you did not run is not evidence"),
 # and AC 2.1's verify pipes a real payload into this hook with the live cwd — so
-# merely verifying the counter writes state: three spurious tier events per round,
+# merely verifying the counter writes state: two spurious tier events per round,
 # advancing `round` and polluting the audit trail the count is reconciled against.
-# It can no longer move RESTARTS — that was the retired event-inference model, and
-# this comment claimed it for one commit after the inference was removed. With
-# this set the hook resolves and reports exactly as normal but persists nothing.
+# With this set the hook resolves and reports exactly as normal but persists nothing.
 DRYRUN="${SST3_RALPH_COUNTER_DRYRUN:-0}"
 
 LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_lib-branch-issue.sh"
@@ -570,16 +562,16 @@ fi
 # visible in the log as a reached-but-not-taken boundary.
 note_bound() {
   if [[ "$RESTARTS" -ge "$BOUND" ]]; then
-    # Post-escalation the old detail was WRONG: canon forbids a second escalation
-    # (#567 Ralph T3 F3), so "next-restart-must-escalate" would instruct the very
-    # violation the terminal state exists to stop. One call site, two details —
-    # the site inventory pins the call, the detail names the correct duty.
-    local nb_detail="restarts=$RESTARTS bound=$BOUND next-restart-must-escalate"
-    if [[ "$LAST_ESC" != "null" ]]; then
-      nb_detail="restarts=$RESTARTS bound=$BOUND post-escalation-second-escalation-FORBIDDEN stop-and-report"
-    fi
-    audit "bound-reached" "$nb_detail"
+    audit "bound-reached" "restarts=$RESTARTS bound=$BOUND next-production-fault-must-escalate"
   fi
+}
+
+# A refused signal: logged, said on stderr with the next allowed step, exit 7.
+# Nothing is written, so the count and the escalation record stay as they were.
+refuse() { # <mode> <detail> <next-step message>
+  audit "refused" "$1 $2"
+  printf 'RALPH-COUNTER REFUSED %s: %s\n' "$1" "$3" >&2
+  exit 7
 }
 
 # RESTARTS is moved HERE AND NOWHERE ELSE, and this is reached only from the
@@ -600,67 +592,40 @@ case "$MODE" in
     printf '%s\n' "$RESTARTS"; exit 0 ;;
 
   --restart)
-    # Terminal-state observation: --restart marks a fix cycle. After the escalation
-    # (the one fix agent) canon permits no further fix cycle — a production fault
-    # there STOPS the loop (stop-and-report). So EVERY --restart arriving with a recorded escalation is
-    # the loop continuing PAST its terminal state — a LEVEL trigger, not an edge:
-    # the first post-escalation restart crosses the boundary and each further one
-    # keeps violating (#567 Ralph T3 F3 — an edge trigger announced only the
-    # first, so escalate → restart ×4 read as one violation then silence). The
-    # counter OBSERVES (it cannot veto the agent): the boundary is logged and
-    # announced LOUDLY, and the count still moves, so the violation is visible
-    # in both channels rather than silently normalised.
-    TERMINAL_CROSSED=0
+    # The limit is enforced at the signal. After the escalation (the one fix agent)
+    # no fix cycle follows: a production fault then stops the loop with a report.
     if [[ "$LAST_ESC" != "null" ]]; then
-      TERMINAL_CROSSED=1
+      refuse "--restart" "after-escalation last_escalation_restart=$LAST_ESC" \
+        'terminal: stop and report every outstanding finding to the operator (the one fix agent has run; no fix cycle follows it).'
+    fi
+    if [[ "$RESTARTS" -ge "$BOUND" ]]; then
+      refuse "--restart" "limit-reached restarts=$RESTARTS bound=$BOUND" \
+        "limit reached: signal --escalate and dispatch the one ralph-fixer (fix cycles used: $RESTARTS of $BOUND)."
     fi
     open_new_round
     # Audit only AFTER the write lands. Logging first would attest a restart that
     # was never persisted, which is exactly how the log came to disagree with disk.
     write_state || exit 4
     audit "restart" "explicit-signal-from-main-agent"
-    if [[ "$TERMINAL_CROSSED" -eq 1 ]]; then
-      audit "terminal-boundary-crossed" "restart-after-escalation last_escalation_restart=$LAST_ESC — canon permits ONE post-escalation loop then stop-and-report"
-      printf 'RALPH-COUNTER TERMINAL BOUNDARY CROSSED: a restart was signalled AFTER an escalation (last_escalation_restart=%s). Canon (stage-4/ralph-review.md) permits ONE fix agent after the fix cycles; a production fault after it STOPS the loop with a report to the operator — it does not start another fix cycle. Stop and report the outstanding findings with their kinds.\n' \
-        "$LAST_ESC" >&2
-    fi
     note_bound
-    # A fix cycle signalled past the limit with no escalation on record is said aloud,
-    # not only logged: the next step canon allows is the one fix agent.
-    LIMIT_EXCEEDED=0
-    if [[ "$LAST_ESC" == "null" && "$RESTARTS" -gt "$BOUND" ]]; then LIMIT_EXCEEDED=1; fi
-    if [[ "$LIMIT_EXCEEDED" -eq 1 ]]; then
-      printf 'RALPH-COUNTER LIMIT EXCEEDED: fix cycle %s was signalled and the limit is %s. Canon (stage-4/ralph-review.md) sends a production fault after the limit to the ONE fix agent (signal --escalate), not to another fix cycle.\n' \
-        "$RESTARTS" "$BOUND" >&2
-    fi
     exit 0 ;;
 
   --escalate)
     # Signalled when the one fix agent (ralph-fixer) is dispatched. The counter is
     # STRUCTURALLY BLIND to that agent (the matcher sees only ralph-review), so the
     # escalation exists in state only through this signal. The count resets to 0 and
-    # last_escalation_restart records where it fired; any --restart after it is the
-    # terminal breach observed in --restart above.
-    # An escalation below the bound is not refused — the operator may escalate early,
-    # and a hook must not veto the agent — but it IS recorded, because it resets
-    # the count and would otherwise be indistinguishable from a bound-reached
-    # escalation when λ is computed.
-    # Deferred to AFTER write_state lands (#567 T3 S6d): this audit's detail
-    # says "reset applied", so emitting it here — before the write can fail —
-    # left a log attesting a reset that never landed, the exact defect the
-    # persist-before-announce comment below records for the boundary line.
+    # last_escalation_restart records where it fired. One escalation per stage: a
+    # second is refused. An escalation below the bound is allowed (the operator may
+    # escalate early) but recorded, because it resets the count and would otherwise
+    # be indistinguishable from a bound-reached escalation when λ is computed; that
+    # audit waits until write_state lands, so the log never attests an unwritten reset.
+    if [[ "$LAST_ESC" != "null" ]]; then
+      refuse "--escalate" "already-escalated last_escalation_restart=$LAST_ESC" \
+        'terminal: stop and report every outstanding finding to the operator (one fix agent per stage, and it has been dispatched).'
+    fi
     BELOW_BOUND=0
     if [[ "$RESTARTS" -lt "$BOUND" ]]; then
       BELOW_BOUND=1
-    fi
-    # #567 Ralph T3 F3: canon permits ONE escalation per issue — a second
-    # --escalate is the loop past its terminal state by the other door. Observed
-    # (audit + loud stderr after the write lands), never vetoed; the reset still
-    # applies so the telemetry keeps matching what the agent actually did.
-    SECOND_ESC=0
-    if [[ "$LAST_ESC" != "null" ]]; then
-      SECOND_ESC=1
-      PRIOR_ESC="$LAST_ESC"
     fi
     LAST_ESC="$RESTARTS"
     ESC_FROM="$RESTARTS"
@@ -680,22 +645,14 @@ case "$MODE" in
     # from; recording restarts=0 on it made every escalation look like it fired
     # from zero.
     AUDIT_RESTARTS="$ESC_FROM" audit "escalation-boundary" "resetting restarts=$ESC_FROM -> 0 bound=$BOUND"
-    if [[ "$SECOND_ESC" -eq 1 ]]; then
-      audit "second-escalation-observed" "canon permits ONE escalation per issue — prior last_escalation_restart=$PRIOR_ESC; reset applied anyway (observe, never veto)"
-      printf 'RALPH-COUNTER SECOND ESCALATION OBSERVED: an escalation was signalled with one already recorded (prior last_escalation_restart=%s). Canon (stage-4/ralph-review.md) permits ONE fix agent, then one fix check, then stop-and-report — a second escalation is the loop past its terminal state. Stop and report the outstanding findings with their kinds.\n' \
-        "$PRIOR_ESC" >&2
-    fi
     exit 0 ;;
 
   --stage5)
-    # c4:T06 (dotfiles#577 AC 3.8). Stage 5 may run its own, scoped Ralph loop over
-    # its fixes. Without this, that loop inherited Stage 4's state: a Stage 4 that
-    # ended escalated read every Stage-5 --restart as TERMINAL BOUNDARY CROSSED, and
-    # a Stage 4 that ended at the bound started Stage 5 already spent.
-    # A second --stage5 is a new Stage-5 round on the same key: the Stage-4 archive
-    # is kept (never overwritten with Stage 5's own numbers), and Stage 5's own
-    # numbers start again, so a later round does not inherit an earlier round's
-    # escalation (every --restart then read TERMINAL BOUNDARY CROSSED).
+    # Stage 5 runs its own limit over its fixes: Stage 4's count and escalation are
+    # archived, so a Stage 4 that ended escalated or at the bound does not leave every
+    # Stage-5 --restart refused. A second --stage5 is a new Stage-5 round on the same
+    # key: the Stage-4 archive is kept (never overwritten with Stage 5's own numbers),
+    # and Stage 5's own numbers start again.
     if [[ "$STAGE" -ge 5 ]]; then
       S5_PRIOR="restarts=$RESTARTS last_escalation_restart=$LAST_ESC"
       RESTARTS=0; ROUND=1; TIER_EVENTS=0; LAST_ESC="null"

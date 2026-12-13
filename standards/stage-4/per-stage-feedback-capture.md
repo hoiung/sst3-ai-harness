@@ -14,7 +14,7 @@ Canonical telemetry mechanism for the SST3 5-stage `/Leader` workflow. Each `/Le
 
 **Storage convention** (literal path lives in unmirrored CLAUDE.md only): one `feedback-<repo>-<issue>.md` per issue under the `SST3-metrics/leader-feedback/` runtime telemetry directory. Filename encodes repo to prevent cross-repo collision (e.g. `dotfiles#449` vs `project-a#449`). Pre-commit hook `sst3-metrics-feedback-present` validates filename regex `^feedback-([a-z][a-z0-9_]*(?:-[a-z0-9_]+)*)-([1-9]\d*)\.md$` AND filename↔frontmatter parity. The repo-segment grammar disallows trailing hyphens, double hyphens, and digit-prefix names; the issue segment is a positive int with no leading zeros (rejects `0`, `007`, `00` collisions). All 5 stages append `## Stage <N>` blocks to the same file. Index NDJSON co-located in the same directory.
 
-**Stage discovery**: parser reads `### Stage <N> — <name>` headings from `../../workflow/WORKFLOW.md` at runtime. NEVER hardcode the stage list — hardcoded lists silently break when a stage is deleted (#428).
+**Stage discovery**: parser reads `### Stage <N> — <name>` headings from `../../workflow/WORKFLOW.md` at runtime. Do not hardcode the stage list — hardcoded lists silently break when a stage is deleted (#428).
 
 **Frontmatter schema** (8 fields):
 - `issue` — GitHub issue number (integer)
@@ -31,7 +31,7 @@ Canonical telemetry mechanism for the SST3 5-stage `/Leader` workflow. Each `/Le
 - `worked` — observations of what the workflow caught / surfaced correctly
 - `didnt` — observations of what the workflow missed (FP correctly identified does NOT belong here — see FP-handling rule below)
 - `why` — root-cause analysis of the `didnt` items
-- `improvement` — concrete next-run change suggestion
+- `improvement` — concrete next-run change, then `— replaces: <the rule it replaces>` or `— replaces: nothing: <why no existing rule covers it>`. When it is applied, the applying commit deletes or rewrites the replaced rule and its PoW pastes a grep showing the old rule text is gone. The strict parser rejects an `applied` improvement with no `replaces:` in a file created on or after `feedback_parser.REPLACES_REQUIRED_FROM` (the #590 merge date)
 - `improvement_status` — enum (see below)
 - `evidence` — file:line / commit hash / command output / subagent RESULT comment-id
 - `friction` — token cost, wall-clock, restart count, per-Ralph-tier outcomes (Stage 4 sub-structure); at Stage 5 the friction value body additionally carries the `closing_comment_posted: <yes:url|no:reason>` SUB-value (inside the friction value, NOT an 11th top-level `**field**:` marker line — keeps the 10-field schema + `feedback_parser.validate_record` strict-schema intact; dotfiles#528 AC 3.5, records whether the mandatory closing-summary comment was posted)
@@ -53,17 +53,17 @@ Canonical telemetry mechanism for the SST3 5-stage `/Leader` workflow. Each `/Le
 
 **FP-handling rule**: a false positive correctly identified counts as `worked`, NOT `didnt`. Filter the FP, document why, that's a successful audit. (Avoids inflating DRIFT ALERT counts with the audit's own correctly-rejected hypotheses.)
 
-**Channel-separation rule** (forward-preference-blocklist, NOT attribution-blocklist): feedback files MUST NOT contain forward-looking memory-channel signals: `prefers / always / from now on / default ON / going forward`. Those phrases belong to auto-memory (the user-voice channel). Attribution words that describe what happened in this run (`the operator flagged`, `user pointed out`, `the operator caught`) are FINE — they're the natural vocabulary of `rule_user_caught`. Pre-commit hook enforces.
+**Channel-separation rule** (forward-preference-blocklist, NOT attribution-blocklist): do not put forward-looking memory-channel signals in feedback files: `prefers / always / from now on / default ON / going forward`. Those phrases belong to auto-memory (the user-voice channel). Attribution words that describe what happened in this run (`the operator flagged`, `user pointed out`, `the operator caught`) are FINE — they're the natural vocabulary of `rule_user_caught`. Pre-commit hook enforces.
 
 **DRIFT ALERT spec**: count-based on `(stage, verdict=didnt) >= threshold`. Default threshold 5 (placeholder; calibrate after 10 issues). Configurable via env var `SST3_FEEDBACK_DRIFT_THRESHOLD`. Fires from `leader-feedback-aggregate.sh --summarize` to stderr; AP #21 forbids autonomous Issue creation, so DRIFT ALERTs are advisory signals not actions.
 
-**Single-CONCURRENT-session-per-issue rule** (NOT "single-session"): two parallel `/Leader` runs on the same issue from different chat sessions is OUT OF SCOPE. Sequential sessions (compact + resume) FINE — sentinel auto-releases after 24h staleness so a resumed session can re-acquire.
+**Single-CONCURRENT-session-per-issue rule**: `cohabitation-protocol.md` (same Stage-4 load).
 
 **Cross-repo support**: every repo's `/Leader` runs write to `SST3-metrics/leader-feedback/`. Repo is encoded in both the filename (`feedback-<repo>-<issue>.md`) and the frontmatter `repo:` field; the filename↔frontmatter parity check enforces consistency. Repo source for new files: `/Leader` workflow fills frontmatter `repo:` at file-creation time (per existing manual-fill convention). The dotfiles pre-commit hook validates parity; it does NOT auto-detect repo because it always runs in dotfiles context regardless of which sister repo's `/Leader` triggered the work.
 
 **Post-compact reconstruction protocol**: if an agent compacted mid-stage and cannot recover original observations, fields use the literal marker `[reconstructed-post-compact: <evidence-source>]` (e.g. `[reconstructed-post-compact: chat-handover.md]`, `[reconstructed-post-compact: phase-3-checkpoint-comment]`). Frontmatter `reconstructed_stages: [N]` flag set. Aggregator weights these lower in DRIFT ALERT counts so reconstructed observations don't dominate signal.
 
-**Stage 4 sub-structure**: Stage 4 `worked` / `didnt` MAY contain per-Ralph-tier sub-bullets (Tier 1 Haiku / Tier 2 Sonnet / Tier 3 Opus). The `friction` field captures `ralph_restarts: <N>` (fix cycles) + per-tier outcomes (PASS / FAIL → fix cycle → PASS) + the fix agent's verdict when escalated.
+**Stage 4 sub-structure**: Stage 4 `worked` / `didnt` MAY contain per-Ralph-step sub-bullets (Preflight / Sonnet / Opus). The `friction` field captures `ralph_restarts: <N>` (fix cycles) + per-tier outcomes (PASS / FAIL → fix cycle → PASS) + the fix agent's verdict when escalated.
 
 **Activation-sha gate**: `SST3-metrics/leader-feedback/.activation-sha` holds the canonical merge SHA when this mechanism lands on master. The `sst3-metrics-feedback-present` pre-commit hook fires only on solo branches whose first commit descends from `.activation-sha`. Pre-existing branches grandfathered (hook exits 0 with stderr note `pre-activation branch: hook skipped, hand-write feedback retroactively if desired`).
 
@@ -80,7 +80,7 @@ Canonical telemetry mechanism for the SST3 5-stage `/Leader` workflow. Each `/Le
 - **Layer B**: persistent sentinel files in the gitignored `.sentinels/` subfolder catch Stages 1+2 (which don't produce commits). Auto-release after 24h staleness so compact-resume cycles can re-acquire. Layer B sentinels also catch compact-before-commit gaps — if `/Leader N` completes work that gets compacted before the per-stage feedback commit lands, the `.sentinels/` marker survives compaction and is detected at next session start, so the post-compact agent sees the unflushed feedback rather than silently bypassing it (#498 F-22).
 - **Layer C**: skill-body sign-off line in `../claude/commands/Leader.md` for each of the 5 stages — the redundant-by-design third layer (AP #20 case proved skill-body alone leaks).
 
-**Hook-failure protocol**: `feedback_parser.py` exits 1 with single-line stderr `feedback_parser: <human-readable error> at <file>:<line>`. NEVER raises stack trace. NEVER prints debug noise. The error must be diagnosable from the single line.
+**Hook-failure protocol**: `feedback_parser.py` exits 1 with single-line stderr `feedback_parser: <human-readable error> at <file>:<line>`. It does not raise a stack trace or print debug noise. The error must be diagnosable from the single line.
 
 **No retrofill**: pre-existing closed issues are NOT seeded with fabricated feedback records. The first live record under this canonical IS the implementation Issue's own dogfood (#448). Avoids the fabrication-vs-criterion contradiction that killed the original retrofill scope.
 
@@ -95,8 +95,8 @@ A sister-repo `/Leader` run whose feedback also covers a dotfiles-side artefact 
 
 1. **Active-branch minimal marker**: on the sister repo's solo branch, write `SST3-metrics/leader-feedback/feedback-<sister-repo>-<issue>.md` with only the FM block + the body `[parked: full block at /tmp/feedback-<sister-repo>-<issue>-stage-N.md awaiting cross-repo apply post-merge]`. Stages 1-2 write this placeholder, not the full block, since a same-session cross-repo dotfiles commit needing a shared-tree branch-switch risks a CONTENDED mutation; the operator MAY instead parallel-EnterWorktree into the dotfiles clone and commit fully (isolated worktrees are not CONTENDED).
 2. **Sister parked full block**: stage the FULL stage block to `/tmp/feedback-<sister-repo>-<issue>-stage-N.md` — the data-of-record until applied.
-3. **Sign-off comment with apply commands**: at /Leader 5 sign-off, comment the apply commands on the sister-repo Issue: `cp /tmp/feedback-<sister-repo>-<issue>-stage-N.md $DOTFILES_ROOT/SST3-metrics/leader-feedback/feedback-<sister-repo>-<issue>.md && cd $DOTFILES_ROOT && git add -f SST3-metrics/leader-feedback/feedback-<sister-repo>-<issue>.md && git commit -m "metrics(feedback): apply parked block from <sister-repo>#<issue> (Phase: 5)"`. The `-f` is required: a block promoted from the gitignored `_drafts/` MUST be force-added; at the canonical root it is a no-op, kept so the command matches the `sweep-parked-feedback.sh` suggested-apply (AP #9).
-4. **Post-merge sweep enforcement**: at Stage 5 step 7a.0, `bash $SST3/sweep-parked-feedback.sh <issue> [--repo <sister-repo>]` BLOCKs sign-off while any `/tmp/feedback-<sister-repo>-<issue>*.md` remains; the operator MUST apply the full block first. Completeness-check C15 enforces server-side (Layer B GHA).
+3. **Sign-off comment with apply commands**: at /Leader 5 sign-off, comment the apply commands on the sister-repo Issue: `cp /tmp/feedback-<sister-repo>-<issue>-stage-N.md $DOTFILES_ROOT/SST3-metrics/leader-feedback/feedback-<sister-repo>-<issue>.md && cd $DOTFILES_ROOT && git add -f SST3-metrics/leader-feedback/feedback-<sister-repo>-<issue>.md && git commit -m "metrics(feedback): apply parked block from <sister-repo>#<issue> (Phase: 5)"`. The `-f` is required: a block promoted from the gitignored `_drafts/` has to be force-added; at the canonical root it is a no-op, kept so the command matches the `sweep-parked-feedback.sh` suggested-apply (AP #9).
+4. **Post-merge sweep enforcement**: at Stage 5 step 7a.0, `bash $SST3/sweep-parked-feedback.sh <issue> [--repo <sister-repo>]` BLOCKs sign-off while any `/tmp/feedback-<sister-repo>-<issue>*.md` remains; the operator applies the full block first. Completeness-check C15 enforces server-side (Layer B GHA).
 
 **TBD-issue staging via `_drafts/` subdir**: pre-issue feedback goes to `SST3-metrics/leader-feedback/_drafts/feedback-<repo>-<topic>-pre-issue.md`, **gitignored + git-untracked** so a parallel agent's draft is never swept into a bystander's commit during Stages 1-3; the aggregator's non-recursive `feedback-*.md` glob skips it. On Issue assignment: `mv _drafts/feedback-<repo>-<topic>-pre-issue.md feedback-<repo>-<issue>.md && git add -f feedback-<repo>-<issue>.md` + update FM `issue:`; the forced add is required so the file enters tracking and the Stage-5 `sweep-parked-feedback.sh` BLOCK + C15 still see it.
 
@@ -109,7 +109,7 @@ A sister-repo `/Leader` run whose feedback also covers a dotfiles-side artefact 
 
 **IN-SCOPE**:
 - Multiple agents in parallel worktrees on the SAME clone working on DIFFERENT Issues (e.g. agent-A in `worktree-solo+issue-500-foo`, agent-B in `worktree-solo+issue-501-bar`, both on the same dotfiles clone)
-- Multiple agents across different machines/operators on DIFFERENT Issues (no shared filesystem; coordination via origin/master push race resolved by Gate-2 server-FF rebase-retry)
+- Multiple agents across different machines/operators on DIFFERENT Issues (no shared filesystem; coordination via `origin/<default>` push race resolved by Gate-2 server-FF rebase-retry)
 - Cross-repo parallelism: agent-A in sister-repo `project-a` worktree + agent-B EnterWorktree into the dotfiles clone for canonical edits (per Cohabitation Protocol clarification above)
 
 **OUT-OF-SCOPE**:
@@ -117,13 +117,10 @@ A sister-repo `/Leader` run whose feedback also covers a dotfiles-side artefact 
 - Cross-machine residue detection — `leader-stage5-drain-check.sh` D3 (self-opened worktree detection) is LOCAL-only by design (`leader-stage5-drain-check.sh:55-62`); residue on a different machine's clone is the operator's responsibility, not the harness's
 - Shared-tree concurrent mutation — two agents committing to the SAME working tree (not the same clone, the same TREE) remains Cohabitation-CONTENDED and forbidden
 
-**IN-WORKTREE INVARIANTS** (every Stage-4 implementing agent in a worktree, no exceptions):
-- NEVER `git checkout main`, `git checkout master`, `git switch main`, `git switch master`
-- NEVER `git pull origin main`, `git pull origin master`, `git merge solo`
-- ALWAYS commit and push to the CURRENT worktree's solo branch
-- Gate-2 merge is ALWAYS the server-FF push pattern (`git push origin <solo>:master` per `### Solo Branch Merge Safety`), NEVER a shared-tree branch-switch + local-merge
-- ExitWorktree cleanup happens AFTER Gate-2 push is confirmed landed (`git ls-remote origin master` == solo tip), per `**Branch and Worktree Cleanup**`
-- Runtime backstop: `claude/hooks/sst3-branch-guard.sh` PreToolUse hook intercepts forbidden branch-switch attempts (WARN by default; DENY via `SST3_BRANCH_GUARD_MODE=DENY`)
+**IN-WORKTREE INVARIANTS** (every Stage-4 implementing agent in a worktree, no exceptions): those of CLAUDE.md "Branch Safety (CRITICAL — DO NOT VIOLATE)", with the Gate-2 merge per STANDARDS.md `### Solo Branch Merge Safety`, plus:
+
+- NEVER `git pull origin main`, `git pull origin master`, `git merge solo` (Gate 2's in-worktree rebase and server-FF push replace both)
+- ExitWorktree cleanup happens AFTER Gate-2 push is confirmed landed (`git ls-remote origin <default>` == solo tip), per `**Branch and Worktree Cleanup**`
 
 **Cross-references**:
 - Worktree-first canonical rule: CLAUDE.md "Branch Safety (CRITICAL — DO NOT VIOLATE)" anchor

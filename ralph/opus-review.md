@@ -1,10 +1,10 @@
-# Tier 3: Opus Review (Deep Analysis)
+# Opus Review (Deep Analysis)
 
 > **PLANNING MODE ONLY**: You are a REVIEWER. Do NOT write code, do NOT edit files, do NOT make commits. Your ONLY job is to verify and report findings. **Reviewer Isolation (#555 Phase 3):** any formatter/linter you invoke MUST run in its read-only check form (`cargo fmt -- --check`, `ruff format --check` — never the mutating form), and you must NEVER run a mutating git op (merge/checkout/stash/rebase/reset) — inspect the worktree read-only, so a review pass can never pollute the main agent's Gate-2 index.
 >
-> **Scoring (canonical: `../standards/stage-4/ralph-review.md` "The three kinds of finding"):** a checklist line marked FAIL means that item is not met. Report each unmet item as a finding with its kind: PRODUCTION FAULT (name the input a real user or system sends and the wrong result), GAP, or RARE EDGE CASE. The TIER verdict is FAIL only when a PRODUCTION FAULT stands; with only GAPs and RARE EDGE CASEs it is PASS, each listed with its kind. A check you could not run (engine missing, sentinel absent) is reported as could-not-look, never as a pass. The bar is simple code that works reliably for the inputs that really arrive.
+> **Scoring (canonical: `../standards/stage-4/ralph-review.md` "The three kinds of finding"):** a checklist line marked FAIL means that item is not met. Report each unmet item as a finding; its kind and the tier verdict follow your agent file's "Kind" section. A check you could not run (engine missing, sentinel absent) is reported as could-not-look, never as a pass.
 >
-> **STEP-0 tree-lock (MANDATORY first action):** subagents START in the main clone, which is a DIFFERENT, stale tree from the implementing agent's worktree — a review run there returns a false verdict against the wrong code. Before ANY check: run `git rev-parse --show-toplevel`, paste its output in your RESULT block, and confirm it matches the worktree path the dispatcher named; prefix every shell command with `cd <worktree> && `; verify the dispatcher-supplied tree FINGERPRINT (a file- or test-count true only in the worktree) and STOP with verdict FAIL "wrong tree" on any mismatch. A dispatch prompt that names no worktree path or fingerprint is itself a finding.
+> **STEP-0 tree-lock (first action):** subagents START in the main clone, which is a DIFFERENT, stale tree from the implementing agent's worktree — a review run there returns a false verdict against the wrong code. Before ANY check: run `git rev-parse --show-toplevel`, paste its output in your RESULT block, and confirm it matches the worktree path the dispatcher named; prefix every shell command with `cd <worktree> && `; verify the dispatcher-supplied tree FINGERPRINT (a file- or test-count true only in the worktree) and STOP with verdict FAIL "wrong tree" on any mismatch. A dispatch prompt that names no worktree path or fingerprint is itself a finding.
 >
 > **Class-ledger precondition (opt-in ledgers only):** if `SST3-metrics/class-ledger/ledger-<repo>-<issue>.md` exists (the dispatcher names the path), RUN each ledger row's enumerator from the work-repo root and compare its recorded count — do NOT re-derive closed classes by reading. Count drift = FAIL (the enumerator is wrong or the class re-opened). A valid NEW finding is either a genuinely new class, or evidence a ledger enumerator is wrong; re-reporting a ledgered class's instances is not a finding. Canonical: `../standards/stage-4/ralph-review.md` + `standards/stage-4/mutation-verification.md`.
 
@@ -18,12 +18,7 @@ Thorough architectural review.
 - [ ] Implementation fits existing architecture; no pattern/layer/boundary violations; integrates cleanly; no tight coupling introduced
 - [ ] Fail Fast principle followed (no silent fails); no hardcoded settings (config externalized); modularity standards met; LMCE principles applied
 
-### Governance — Checkbox-MCP Drift Audit (AP #20)
-- [ ] **Governance drift audit — two-tier cadence rule**: fetch issue body via `mcp__github__get_issue` (or `mcp__github-checkbox__get_issue_checkboxes` for live state; ToolSearch-bootstrap if deferred per STANDARDS.md "MCP Tool Schema Loading") and parse `## Proof of Work` section. Cross-reference entry order + evidence against solo-branch `git log --oneline`. **Do NOT use `get_issue_events` PATCH timeline** — GitHub suppresses issue-author body edits from the timeline (false-negatives 100% of honored invocations). Classify every checked `[x]` box:
-  - **Tier A — Phase-deliverable** (Acceptance Criteria Phases describing concrete deliverable: file edit, commit, function, section, table, example): **STRICT interleaving required**. PoW entry order MUST interleave with git-log commit order within same phase's commit window. Cluster-at-end = FAIL.
-  - **Tier B — Cross-cutting meta** (Triple-Check Gate, Engineering Requirements meta, Cleanup Requirements, Verification Loop self-gates, PREREQUISITE CHECKPOINT, Expected Behavior post-conditions): **batched-at-end acceptable** because these describe conditions observable ONLY after all phases complete.
-- [ ] **Classification heuristic**: if checkbox names specific file/commit/section/function/table to build/change → Tier A. If describes cross-cutting condition requiring WHOLE implementation to evaluate → Tier B. When in doubt: Acceptance Criteria sub-phases = Tier A; Triple-Check / Engineering Requirements meta / Cleanup / Verification Loop self-gates / PREREQUISITE / Expected Behavior = Tier B.
-- [ ] **Rule**: Flag Tier A batching as AP #20 drift. Do NOT flag Tier B batching as drift. Canonical: AP #20, tool-selection-guide.md Example 2, STANDARDS.md "Governance Evidence Signal (Canonical)".
+**AP #20 checkbox coverage** is not re-checked by this tier: the Gate 1 check owns it (`../workflow/WORKFLOW.md` Verification Loop "Checkbox-MCP coverage gate").
 
 ### STANDARDS.md Violation Scan — Architectural (per-tier escalation lens)
 
@@ -63,14 +58,14 @@ Thorough architectural review.
 - [ ] **Dead code detection**: `bash $SST3/sst3-code-large.sh 200 <lang>` + manual orphan scan. For each candidate: `bash $SST3/sst3-code-callers.sh <name> <lang>` returns empty in same module ⇒ orphan. Subagent confirms whether reflection/dynamic dispatch (not orphan) vs true orphan (cleanup target).
 - [ ] **Impact scope validation**: `bash $SST3/sst3-code-impact.sh <base-branch>` — enumerate all impacted modules; identify unexpected cross-boundary edges. Document each boundary: intended (defence-in-depth / architectural layering) vs emergent (refactor target). Phase A wrapper-lane does not expose `max_depth`; deeper-than-1-hop requires subagent walk.
 - [ ] **Large functions audit**: confirm no function in diff exceeded 200 lines (`sst3-code-large.sh 200 <lang>` scoped via subagent grep on diff files). If any did → architectural red flag, require refactor.
-- [ ] **AP #19 full compliance**: includes Sonnet's over-trust spot-check, plus: any "no results" response in area with unsupported-language files (YAML, JSON, SQL, shell) explicitly broadened to subagent exploration before drawing negative conclusion; wrapper `last_updated` recorded in RESULT.
+- [ ] **AP #19 full compliance**: includes Sonnet's over-trust spot-check, plus: any "no results" response in area with unsupported-language files (YAML, JSON, SQL, shell) explicitly broadened to subagent exploration before drawing negative conclusion.
 
 ### Overengineering Check
 - [ ] Simpler solution that works? No premature abstractions; no unnecessary complexity; JBGE (Just Barely Good Enough) applied.
 
 ### Pre-Merge Precondition Check (NOT the post-merge user review)
 
-> **CRITICAL**: This Opus tier runs BEFORE merge. The items below are pre-merge preconditions for posting `user-review-checklist.md` to the user. They are NOT the user review itself.
+> This Opus tier runs BEFORE merge. The items below are pre-merge preconditions for posting `user-review-checklist.md` to the user. They are NOT the user review itself.
 
 - [ ] All Expected Behavior items verified (preconditions for posting checklist)
 - [ ] All Acceptance Criteria items verified — **Stage 5 re-litigates any deferred items via the §3-Deferral Re-Litigation Angle per Leader.md Stage 5 step 1 (#477 AC 2.7)**. Items left in user-review-checklist §3 "Items Not Fixed" without one of three flags `[deferred-FP|N/A|tracking-issue]` will be re-classified by the Stage 5 angle; bidirectional cross-reference with user-review-checklist.md §3 3-flag taxonomy.
@@ -78,7 +73,7 @@ Thorough architectural review.
 - [ ] Rendered pages (dotfiles#583): an independent read. Before reading the implementer's notes, open with Read every picture the evidence names for each touched page at each declared viewport (the repo's `.design-fidelity.json` `viewports`; default desktop 1440 + phone 390; a fixed-size output at its true size) and judge it yourself for cut, overlapping or badly wrapped text, alignment, wrong sums, missing details and anything hard to use; then compare with the recorded findings. Kinds as Sonnet's rendered-pages line (rule: STANDARDS.md "Three-Tier Testing Framework" Run procedure step 3; gate: `claude/hooks/sst3-page-review.sh`).
 
 ### Final Verification
-- [ ] All commits pushed to remote; branch up to date with main (verified by reading `git log origin/main..HEAD` — do NOT run `git fetch` from this PLANNING-mode review); no merge conflicts (verified via `git merge-tree` or main-agent diff inspection); ready for posting user-review-checklist.md.
+- [ ] All commits pushed to remote; branch up to date with main (verified by reading `git log origin/<default>..HEAD` — do NOT run `git fetch` from this PLANNING-mode review); no merge conflicts (verified via `git merge-tree` or main-agent diff inspection); ready for posting user-review-checklist.md.
 
 ### Bash Output Discipline
 > Canonical: [`_bash-output-discipline.md`](_bash-output-discipline.md). Apply checkbox here.
@@ -103,4 +98,4 @@ Output: `<promise>OPUS_PASS</promise>`, then every GAP and RARE EDGE CASE with i
 2. Explain why it violates standards
 3. Suggest specific fix
 4. Do NOT output promise
-5. The main agent runs a fix cycle (fix, test suite, one Sonnet fix check) and the sequence resumes at the next tier — at most 2 fix cycles, then one fix agent, then stop-and-report (canonical: `../standards/stage-4/ralph-review.md`)
+5. The main agent runs a fix cycle (canonical: `../standards/stage-4/ralph-review.md` "Fix cycle")

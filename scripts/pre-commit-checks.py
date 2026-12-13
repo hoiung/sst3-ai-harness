@@ -13,7 +13,6 @@ Exit codes:
   1 = Error (commit blocked)
 """
 
-import os
 import sys
 import subprocess
 import time
@@ -70,32 +69,22 @@ def run_command(cmd: List[str], description: str) -> Tuple[int, str, str]:
         return 1, "", f"{description} failed: {type(e).__name__}: {e}"
 
 def check_size_limits(base_path: Path) -> Tuple[bool, str]:
-    """Run check-size-limits.py.
-
-    #555 AC 2.2: the opt-in enforce lane. Default stays advisory; setting
-    SST3_ENFORCE_SIZE=1 makes a breach BLOCK — deliberately env-gated because
-    the tree sits over cap and an unconditional --enforce here would brick
-    every commit fleet-wide (the AC's measured exclusion).
-    """
+    """Run check-size-limits.py; its exit 1 (a total over its cap) blocks the commit (#590 AC 4.7)."""
     script = base_path / 'SST3' / 'scripts' / 'check-size-limits.py'
     if not script.exists():
         return True, "check-size-limits.py not found (skipping)"
 
     cmd = [sys.executable, str(script)]
-    if os.environ.get('SST3_ENFORCE_SIZE') == '1':
-        cmd.append('--enforce')  # named caller: check-size-limits.py --enforce (#555 AC 2.2)
 
     returncode, stdout, stderr = run_command(
         cmd,
         "Size limits check"
     )
 
-    # Returncode 1 = ERROR level (block commit)
-    # Returncode 0 = OK or WARNING (allow commit)
-    if returncode == 1:
-        return False, f"[BLOCKED] Token budget exceeded:\n{stdout}\n{stderr}"
-    else:
-        return True, f"Token budget check: {'PASSED' if returncode == 0 else 'WARNING'}\n{stdout}"
+    # Returncode 1 = a total over its cap (block commit); anything else non-zero is a crash (block)
+    if returncode != 0:
+        return False, f"[BLOCKED] Token budget exceeded or check failed (exit {returncode}):\n{stdout}\n{stderr}"
+    return True, f"Token budget check: PASSED\n{stdout}"
 
 def check_observability(base_path: Path) -> Tuple[bool, str]:
     """Run check-debug-code.py — AP #12 enforcement for observability gaps.

@@ -82,12 +82,14 @@ if [[ $SCAN_RC -eq 0 ]]; then
 fi
 
 if [[ $SCAN_RC -eq 1 ]]; then
-  # Privacy violation → block with helpful message to the operator.
+  # Privacy violation → block. Claude Code hands exit-2 stderr to the agent.
   printf 'F-13 PRIVACY GATE — BLOCKED\n' >&2
   printf '%s\n' "$SCAN_OUT" >&2
   printf '\nThe Issue body contains privacy-sensitive substrings. The mcp__github tool\n' >&2
   printf 'call has been BLOCKED to prevent an irreversible public-repo leak.\n' >&2
-  printf 'Remediation: scrub the body OR add a `.secret-allowlist` entry if FP.\n' >&2
+  printf 'Remediation: remove the flagged text from the body, then re-send. This gate scans with\n' >&2
+  printf 'no allowlist, so a .secret-allowlist entry does not release it (the scanner line above\n' >&2
+  printf 'that offers one does not apply here). If a match is a false positive, say so in your reply.\n' >&2
   exit 2
 fi
 

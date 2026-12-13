@@ -27,9 +27,8 @@
 #   sst3_repo_key  [CWD]        echo a filesystem-safe key uniquely identifying that repo.
 #
 # Consumers: sst3-session-context-injector.sh, sst3-ralph-restart-counter.sh (#568);
-#            sst3-stage-order-gate.sh, sst3-canonical-sync-guard.sh, sst3-stash-guard.sh,
-#            _lib-branch-issue.sh (#569 — four of the five the #568 class sweep found and
-#            deliberately left, tracked rather than dropped; #577 removed the fifth);
+#            sst3-canonical-sync-guard.sh, sst3-stash-guard.sh, _lib-branch-issue.sh (#569,
+#            from the #568 class sweep);
 #            sst3-destructive-op-guard.sh (#577 AC 1.4 — its merged-branch check runs git);
 #            sst3-canon-ff.sh (#577 sign-off — it fetches and fast-forwards the canon clone).
 #

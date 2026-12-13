@@ -15,13 +15,13 @@ TRACKED_AUTOSTAGE_FOLDERS = ["SST3-metrics", "archive", "docs"]
 # exits 1 on every commit when a total is over its cap (> cap; at the cap passes). Raising
 # a cap is an edit here in the same commit as the growth, and that commit's feedback
 # `replaces:` line says why. CLAUDE_TEMPLATE.md counts from #590 Stage 5 (+4,847 tokens:
-# the template counted, not growth; measured after #592).
+# the template counted, not growth; measured after #592); templates +4 for the uv .venv line.
 LIMITS = {
     "SST3_TOTAL_TARGET": 184624,
     "SST3_TOTAL_CAP": 184624,
     "SST3/workflow": 9662,
     "SST3/standards": 65002,
-    "SST3/templates": 18331,
+    "SST3/templates": 18335,
     "SST3/reference": 21471,
     ".claude/commands": 17123,
     "CLAUDE.md": 500  # lines, not tokens - user-specified limit

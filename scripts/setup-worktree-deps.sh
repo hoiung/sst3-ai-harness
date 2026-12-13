@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# setup-worktree-deps.sh — symlink heavy dependency dirs from the parent clone
+# setup-worktree-deps.sh — symlink heavy dependency dirs from the parent clone (a uv
+# project gets its own .venv)
 # into the current git worktree so the first commit's pre-commit hooks (which
 # expect .venv / node_modules) do not fail on a fresh worktree (dotfiles#516 AC 4.2).
 #
@@ -16,6 +17,14 @@
 #       trailing slash matches a folder, never a link) is added to the shared
 #       info/exclude, so the tree stays clean for ralph-preflight.sh and
 #       `git worktree remove` (dotfiles#590 Stage 5).
+#       A uv project (uv.lock in the worktree) gets its own .venv from
+#       `uv sync --frozen` instead of a link: `uv run` syncs the environment it
+#       finds to the worktree's lockfile and installs the repo's own package
+#       editable from the worktree, so through a link it re-pointed the main
+#       clone's command at the worktree, which then failed once the worktree was
+#       removed (dotfiles#590 Stage 5, 2026-12-13). A link an earlier run made to
+#       the main clone's .venv is replaced. The sync runs after the path-source
+#       links it builds from; a failed sync leaves no .venv, and says so.
 # USAGE bash scripts/setup-worktree-deps.sh        # run once, right after EnterWorktree
 # EXIT  0 always (idempotent; logs each decision — never silently no-ops).
 set -uo pipefail
@@ -57,9 +66,34 @@ exclude_link() {  # <path relative to the worktree root>
 }
 
 linked=0
+# own_venv — the worktree's own .venv for a uv project (header WHY).
+own_venv() {
+  local dst="$worktree_root/.venv" out
+  if [[ -L "$dst" && "$(readlink -f "$dst")" == "$(readlink -f "$main_worktree/.venv")" ]]; then
+    rm -- "$dst"   # the link only: the main clone's .venv is not touched
+    log "UNLINK .venv: a uv project's worktree does not share the main clone's environment"
+  elif [[ -e "$dst" || -L "$dst" ]]; then
+    log "SKIP .venv already present in worktree"
+    return 0
+  fi
+  if out="$(cd "$worktree_root" && env -u UV_PROJECT_ENVIRONMENT -u VIRTUAL_ENV uv sync --frozen --quiet 2>&1)"; then
+    log "SYNC .venv: the worktree's own, from its uv.lock (uv sync --frozen)"
+    linked=$((linked + 1))
+  else
+    # No .venv was there before the sync, so a folder now is the sync's half-made one:
+    # removed, so it never reads as ready and a re-run tries again.
+    [[ -n "$worktree_root" && -d "$dst" && ! -L "$dst" ]] && rm -rf -- "$dst"
+    log "WARN .venv not made, uv sync --frozen failed: ${out##*$'\n'} (the first commit's hooks need it: run uv sync in the worktree once that is fixed)"
+  fi
+}
+uv_project=0
+if [[ -f "$worktree_root/uv.lock" ]] && command -v uv >/dev/null 2>&1; then uv_project=1; fi
 for dep in .venv node_modules; do
   src="$main_worktree/$dep"
   dst="$worktree_root/$dep"
+  if [[ "$dep" == .venv && "$uv_project" == 1 ]]; then
+    continue   # own_venv runs after the path-source links below: uv sync builds from them
+  fi
   if [[ -e "$dst" || -L "$dst" ]]; then
     log "SKIP $dep already present in worktree"
     exclude_link "$dep"
@@ -148,6 +182,10 @@ else
     fi
   done <<< "$sources"
 fi
+
+# A uv project's own .venv, made once the path-source links exist: `uv sync` builds each
+# ../<name> source, and fails while its link is missing.
+if [[ "$uv_project" == 1 ]]; then own_venv; fi
 
 # .env (dotfiles#528 AC 5.1): provision into the worktree as a COPY, NOT a symlink —
 # env files legitimately differ per worktree (a symlink would force the worktree to

@@ -36,7 +36,7 @@ endpoint (a probe must not mutate the system it is probing):
 - Split a `git pull` from a `systemctl restart` into separate steps — an interrupt cannot undo a
   `SIGTERM` once dispatched, so verify the pull landed before restarting. <!-- c4:T19 --> During any external-side-effect step, the agent checks the live platform after any interrupt (e.g. a killed tool call) before retrying or declaring the step undone.
 - Pre-flight the repo's CI before dispatching the Stage-5 swarm: `gh run list --limit 5 --json conclusion`
-  — surface any FAILURE first (a red pipeline invalidates "the change is green").
+  — surface any FAILURE first (a red pipeline invalidates "the change is green"); a run that never started (a billing or minutes stop) is ignored, never reported.
 
 <!-- stages: 5 -->
 ### Row-count / row-existence (Postgres)

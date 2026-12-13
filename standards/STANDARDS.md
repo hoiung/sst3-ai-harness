@@ -501,7 +501,7 @@ Every change that crosses a boundary must verify all three contracts:
 1. Every script launch verified end-to-end: tail logs, check exit code, verify output, confirm side effects.
 2. A `run_in_background` command notifies you when it exits: read its output then. Use Monitor only to wait for a condition while it runs. Never fire and walk away.
 3. Every test run reported with pass/fail counts, not just "tests ran".
-4. Every commit/push/merge verified: commit landed, push succeeded, CI started, CI finished.
+4. Every commit/push/merge verified: commit landed, push succeeded, the local gates passed. GitHub Actions is an unpaid nice-to-have: a billing or minutes stop is never reported; local gates are the evidence.
 5. Every deployment includes post-deploy health checks before declaring done.
 6. Every subagent dispatch followed by reading the output and verifying it did what was asked.
 7. Every observability surface (logs, metrics, audit trails) READ when relevant — not just written.

@@ -336,7 +336,7 @@ Before flagging any operator identifier that appears in the public `SST3-AI-Harn
 **Prevention**:
 - ✓ DO: Verify every launch end-to-end — tail logs, check exit code, verify expected output, confirm side effects.
 - ✓ DO: A `run_in_background` command notifies you when it exits: read its output then. Use Monitor only to wait for a condition while it runs.
-- ✓ DO: Verify commits landed, pushes succeeded, CI started, CI finished.
+- ✓ DO: Verify commits landed, pushes succeeded, local gates passed.
 - ✓ DO: Report test runs with pass/fail counts, not just "tests ran".
 - ✓ DO: Read subagent output and verify it did what was asked, not assume.
 - ✗ DON'T: Treat exit code 0 alone as success. The script may have done nothing.

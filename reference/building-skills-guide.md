@@ -40,7 +40,7 @@ This is a **recommended pattern, not a mandate**, but if you skip these, you los
 
 - **AP #9 Single-Source Edits**: load ALL mandatory reading before you act. Never fix one lens in isolation.
 - **AP #10 Duplicate Rules**: grep the repo for existing helpers, rules, or templates before creating new ones. Update in place if found.
-- **AP #14 Subagent Discipline**: for audits, research, or reviews, dispatch one subagent per angle, not a default of 2-3. Each subagent covers a different angle. Main agent verifies every finding against source.
+- **AP #14 Subagent Discipline**: for audits, research, or reviews, use subagents for big, independent pieces of work, each briefed precisely; do what a handful of tool calls finishes yourself. A second pass takes a different angle. Main agent verifies every finding against source.
 - **AP #15 Voice Prose Without Markers**: if the skill edits voice-sensitive content (CV, LinkedIn, blogs), wrap new prose in voice-guard markers so pre-commit catches AI tells.
 - **AP #16 Monitor, Don't Fire-and-Forget**: verify every command, test, commit, push end-to-end. "Started" is never "done".
 - **AP #17 Keep Going Until Done**: phase checkpoints post to the Issue and continue. Stop only at ~50% remaining (on long work the agent writes the handover and stops with `Needs you: /compact`, then continues after it; never below 50% remaining), destructive action needing consent, genuinely stuck, or task complete.
@@ -49,10 +49,10 @@ Full detail in [`../standards/ANTI-PATTERNS.md`](../standards/ANTI-PATTERNS.md).
 
 ## Mandatory Reading Section Pattern
 
-Every skill should list the files Claude MUST load before any action. This is how you keep the skill aligned with your domain's source of truth. Example pattern:
+Every skill should list the files Claude loads before any action. This is how you keep the skill aligned with your domain's source of truth. Example pattern:
 
 ```markdown
-## MANDATORY READING on Invoke
+## Read on Invoke
 
 1. `../standards/STANDARDS.md` (harness engineering standards, applies everywhere)
 2. `reference/<domain>-profile.md` (your domain's voice/rules, if it exists)
@@ -62,13 +62,15 @@ Every skill should list the files Claude MUST load before any action. This is ho
 
 State which source is canonical when multiple exist, and note "if this diverges from X, X wins".
 
-## CRITICAL Rules Section Pattern
+## Hard Rules Section Pattern
 
 This is where you codify the non-negotiables that define your domain's quality bar. Examples:
 
-- "CRITICAL: every number in the output must trace to a verified source."
-- "CRITICAL: GREP BEFORE WRITING, every new file first checked against existing versions."
-- "CRITICAL: every deliverable passes the `<your-domain>-check` guard script with exit code 0."
+- "Every number in the output traces to a verified source."
+- "Grep before writing: every new file is first checked against existing versions."
+- "Every deliverable passes the `<your-domain>-check` guard script with exit code 0."
+
+Booster words (CRITICAL, MUST, NEVER) go on hard-boundary lines only (`../standards/STANDARDS.md` "Always Keep").
 
 Two or three of these is typical. More than five is usually a sign the skill is doing too much.
 
@@ -137,16 +139,16 @@ Brief two-sentence context on what domain this covers and why it exists.
 Before any action, respect these APs (full detail in `../standards/ANTI-PATTERNS.md`):
 - **AP #9**: Load ALL mandatory reading before output
 - **AP #10**: Grep before creating anything new
-- **AP #14**: Scale subagents to coverage, not a default of 2-3
+- **AP #14**: Subagents for big, independent work; verify every finding against source
 - **AP #16**: Verify end-to-end, never fire-and-forget
 - **AP #17**: Keep going until done
 
-## MANDATORY READING on Invoke
+## Read on Invoke
 
 1. `../standards/STANDARDS.md`
 2. `reference/<domain>-profile.md` (if exists, your domain's canonical rules)
 
-## CRITICAL: <Your Non-Negotiable>
+## Hard Rule: <Your Non-Negotiable>
 
 Two or three sentences on the most important rule that makes this skill work.
 
@@ -183,7 +185,7 @@ A skill is a specialist attachment to the generalist harness. It inherits:
 - **Quality gates**: if your skill's sub-command invokes the 5-stage workflow (`/Leader 1-6`), Ralph Review runs automatically on every merge.
 - **Standards**: every skill references `standards/STANDARDS.md` and `standards/ANTI-PATTERNS.md`, so the same engineering principles apply to its output.
 - **Voice markers** (optional): if your skill edits voice-sensitive prose, adopt the marker pattern from the harness's voice guard (wrap new prose in markers so pre-commit and CI can catch AI tells before publication).
-- **Subagent discipline**: if your skill runs audits or research, follow AP #14 and dispatch one subagent per angle, never a default of 2-3.
+- **Subagent discipline**: if your skill runs audits or research, follow AP #14: a subagent per big, independent piece of work, each briefed precisely.
 
 The harness does not know your domain. Your skill does. The skill tells the harness what to enforce; the harness enforces it.
 
@@ -193,7 +195,7 @@ The harness does not know your domain. Your skill does. The skill tells the harn
 - **Inlining rules instead of pointing at source**: the canonical file should live in one place. Skills point at it. Inlining causes drift.
 - **Personal voice markers in a shared skill**: use generic names (`<!-- voice-open -->`, not `<!-- iamhoi -->`) so other users can adopt the skill without stripping your name out.
 - **Missing frontmatter**: Claude Code won't discover or list a skill without a valid `name` + `description` frontmatter.
-- **Ignoring AP #14**: dispatching 2-3 subagents as a default misses 40-60% of issues on real audits. Match subagent count to scope.
+- **Ignoring AP #14**: a swarm sent for what one command answers, or a big audit done in one pass. Size subagents to the work.
 - **Skipping the guard script**: if your skill's output can fail quietly (voice tells, factual errors, schema violations), the guard script is non-negotiable. Build it first, not last.
 
 ## References

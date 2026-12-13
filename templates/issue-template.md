@@ -7,7 +7,7 @@
 
 **Types**: Feature, Fix, Refactor, Docs, Test, Chore
 
-### Pre-Issue Research Gate (Stage 1 — MANDATORY)
+### Pre-Issue Research Gate (Stage 1)
 
 - [ ] Check `docs/research/` for existing research on this domain
 - [ ] Author + run the research swarm per `../standards/stage-1/research-swarm-procedure.md`.
@@ -84,7 +84,7 @@
 
 ### AC Verifiability Gate (#477 AC 2.8 — Theme 10)
 
-Every Acceptance Criteria checkbox MUST have an explicit verification command/method that is **falsifiable** (binary pass/fail). Codified in `../standards/STANDARDS.md` "Acceptance Criteria Measurability Gate". Author runs the verification sweep at Stage 2 step 4e per the Leader workflow.
+Every Acceptance Criteria checkbox must have an explicit verification command/method that is **falsifiable** (binary pass/fail). Codified in `../standards/STANDARDS.md` "Acceptance Criteria Measurability Gate". Author runs the verification sweep at Stage 2 step 4e per the Leader workflow.
 
 **Reject (unfalsifiable)**:
 - "subsystem length ≤500 lines" — line counts not bound to a specific file/path
@@ -127,7 +127,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 
 ---
 
-## Triple-Check Gate (Stage 3 — MANDATORY before Solo Assignment)
+## Triple-Check Gate (Stage 3 — before Solo Assignment)
 
 ### Scope Coverage Audit
 - [ ] List all checkboxes in Expected Behavior + Acceptance Criteria: ___ total
@@ -161,7 +161,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 
 ## Solo Assignment (SST3 Automated)
 
-### Execution Guardrails (MANDATORY)
+### Execution Guardrails
 
 #### Before Starting Work
 - [ ] Read CLAUDE.md and load the canon per SST3-solo.md "Mandatory Reading"
@@ -201,13 +201,13 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 - [ ] Re-read this Issue (or last checkpoint comment)
 - [ ] Continue from last checkpoint
 
-### Verification Loop (MANDATORY - Repeat Until Clean)
+### Verification Loop (Repeat Until Clean)
 
 > Canonical: [`SST3/workflow/WORKFLOW.md` "## Verification Loop"](../workflow/WORKFLOW.md#verification-loop). Run that loop here. Don't restate it. (#406 F3.6 dedup — single source of truth.)
 
 - [ ] Verification Loop run, all checks pass per WORKFLOW.md canonical list
 
-### Ralph Review Loop (MANDATORY - preflight script, then Sonnet and Opus)
+### Ralph Review Loop (preflight script, then Sonnet and Opus)
 
 > **REQUIRED**: Implement → `scripts/ralph-preflight.sh` (exit 0) → Sonnet → Opus; fix cycles, the escalation fix agent and stop-and-report per `standards/stage-4/ralph-review.md`. Signal the counter at both boundaries (`--restart` at each fix cycle / `--escalate` when the fix agent is dispatched).
 
@@ -215,7 +215,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 - [ ] `bash scripts/ralph-preflight.sh <worktree> <sha> <issue>` exits 0, output pasted (checks: `standards/stage-4/ralph-review.md` "Preflight")
 
 #### Sonnet Subagent (Surface and Logic Checks)
-**Model**: `sonnet` (MANDATORY)
+**Model**: `sonnet` (required)
 **Mode**: PLANNING ONLY - review, do NOT write code
 - [ ] Subagent spawned in PLANNING MODE (no code written)
 - [ ] SONNET_PASS received
@@ -226,7 +226,7 @@ Every Acceptance Criteria checkbox MUST have an explicit verification command/me
 - [ ] No dead/obsolete/orphaned code
 
 #### Opus Subagent (Deep Analysis)
-**Model**: `opus` (MANDATORY)
+**Model**: `opus` (required)
 **Mode**: PLANNING ONLY - review, do NOT write code
 - [ ] Subagent spawned in PLANNING MODE (no code written)
 - [ ] OPUS_PASS received

@@ -91,7 +91,7 @@ Issue #83 finds Stage 3 instructions unclear about commit frequency.
 - Documentation becomes ambiguous after pruning
 - Developers ask "how do I do X?" after reading docs
 
-**Root Cause**: Token budget treated as hard blocker vs advisory
+**Root Cause**: Pruning text that prevents a problem
 
 **Recovery Steps**:
 1. Stop further pruning immediately
@@ -101,7 +101,7 @@ Issue #83 finds Stage 3 instructions unclear about commit frequency.
 5. Measure quality before/after (can developers execute successfully?)
 
 **Prevention**:
-- Quality First: Token budget is advisory, not blocking
+- Quality First: prune only to the cap
 - JBGE: Only prune content that doesn't prevent problems
 - Measure comprehension: Can 3 developers execute after pruning?
 - One pruning pass per Issue (not multiple)

@@ -16,7 +16,7 @@ Automation scripts for SST3 workflow validation and enforcement.
 | check-retrospective-location.py _(operator-only — not shipped in this mirror)_ | Validates retrospective file locations (operator-side) |
 | check-issue-body-vs-comments.py | Detects scope content placed in issue comments instead of issue body. Required by user-review-checklist Section 5. Exit 0 = clean, 1 = violations. |
 | check-issue-checkboxes.py | Parses issue body+comments for checkbox state. Used by Verification Loop and MCP checkbox tools. |
-| quality-audit.py | Runs `quality-check.py` against all SST3 markdown files. Pre-merge validation gate. |
+| quality-audit.py | Runs `quality-check.py` against all SST3 markdown files. Manual tool, not a gate. |
 | check-public-repo-secrets.py | Pre-commit hook + CI. Blocks secrets, business identifiers, and private paths in public repos. BLOCKING. |
 | pre-commit-checks.py | Pre-commit orchestrator. Runs size-limits + Python syntax + observability checks concurrently. BLOCKING. |
 | check-devprojects-clean.py | Pre-commit hook. Validates DevProjects/ contains only allowed repos (from `sst3_utils.KNOWN_REPOS`). BLOCKING. |

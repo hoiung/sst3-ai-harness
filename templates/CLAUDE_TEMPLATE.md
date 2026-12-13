@@ -28,7 +28,7 @@
 
 ### Solo Workflow Overview
 
-**Context**: read the injected `SST3 CONTEXT GAUGE` line; `/clear` between unrelated tasks
+**Context**: read the injected `SST3 CONTEXT GAUGE` line
 **Content Budget**: `/Leader` stages load per-stage subsets via `load-stage-rules.sh`
 **Handover at**: ~50% remaining — on long/multi-phase work the agent writes the handover and stops with `Needs you: /compact`, then continues after the compact; never operate below 50% remaining (near-completion exemption: ~2-3 turns from done at ~51% → finish; STANDARDS.md "Keep Going Until Done").
 **Issue Header**: `## Solo Assignment (SST3 Automated)`

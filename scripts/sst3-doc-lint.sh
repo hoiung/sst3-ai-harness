@@ -98,7 +98,8 @@ if grep -qE '^(SyntaxError|TypeError|ReferenceError|RangeError):|^Cannot find mo
     exit 2
 fi
 
-OUT=$(printf '%s\n' "$RAW" | { grep -E '^[^[:space:]]+:[0-9]+(:[0-9]+)?( (error|warning))? MD[0-9]+' || true; } | while IFS= read -r LINE; do
+# The path part may hold spaces ("my notes.md:3:5 error MD026"); a colon ends it.
+OUT=$(printf '%s\n' "$RAW" | { grep -E '^[^:]+:[0-9]+(:[0-9]+)?( (error|warning))? MD[0-9]+' || true; } | while IFS= read -r LINE; do
     FILE=$(echo "$LINE" | sed -E 's/^([^:]+):.*$/\1/')
     LN=$(echo "$LINE" | sed -E 's/^[^:]+:([0-9]+).*$/\1/')
     RULE=$(echo "$LINE" | grep -oE 'MD[0-9]+(/[a-z0-9-]+)*' | head -1)

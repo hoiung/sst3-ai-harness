@@ -25,12 +25,14 @@
 #   sst3_repo_root [CWD]        echo the absolute repository root for CWD (default $PWD),
 #                               or empty when CWD is not in a git repo.
 #   sst3_repo_key  [CWD]        echo a filesystem-safe key uniquely identifying that repo.
+#   sst3_in_repos_root [DIR]    true when DIR is one of the operator's real repositories.
 #
 # Consumers: sst3-session-context-injector.sh, sst3-ralph-restart-counter.sh (#568);
 #            sst3-canonical-sync-guard.sh, sst3-stash-guard.sh, _lib-branch-issue.sh (#569,
 #            from the #568 class sweep);
 #            sst3-destructive-op-guard.sh (#577 AC 1.4 — its merged-branch check runs git);
-#            sst3-canon-ff.sh (#577 sign-off — it fetches and fast-forwards the canon clone).
+#            sst3-canon-ff.sh (#577 sign-off — it fetches and fast-forwards the canon clone);
+#            sst3-branch-guard.sh (dotfiles#590 Stage 5 — its default mode tests each repo's root).
 #
 # SUBSHELL RULE — read this before deciding a hook is covered transitively.
 # `sst3_scrub_git_env` unsets in the shell that CALLS it. Every helper here and in
@@ -100,4 +102,23 @@ sst3_repo_key() {
   fi
   [[ -z "$key" || "$key" == "-" ]] && key="_norepo"
   printf '%s' "$key"
+}
+
+# True (0) when DIR is one of the operator's real repositories: the repository DIR sits in (a
+# linked worktree counts as its main clone, wherever it lives) or, outside any repository, DIR
+# itself is under SST3_GUARD_REPOS_ROOT (default ~/DevProjects). A path not made yet is judged
+# by its nearest existing parent. No repos-root folder on this machine = every directory
+# counts, so a guard that relies on this blocks rather than passes. Used by the branch and
+# stash guards, which block in real repositories and allow in throwaway ones under /tmp
+# (dotfiles#590 Stage 5).
+sst3_in_repos_root() {
+  local d="${1:-$PWD}" root r
+  root="${SST3_GUARD_REPOS_ROOT:-$HOME/DevProjects}"
+  root="$(cd -P -- "$root" 2>/dev/null && pwd -P)" || return 0
+  [[ "$d" == /* ]] || d="$PWD/$d"
+  while [[ "$d" != / && ! -d "$d" ]]; do d="$(dirname -- "$d")"; done
+  r="$(sst3_repo_root "$d")" || r=""
+  [[ -n "$r" ]] || r="$d"
+  r="$(cd -P -- "$r" 2>/dev/null && pwd -P)" || return 0
+  [[ "$r" == "$root" || "$r" == "$root"/* ]]
 }

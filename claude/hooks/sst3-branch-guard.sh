@@ -13,12 +13,21 @@
 #       worktree. STANDARDS.md:30 makes "Enforcement … not honor system" a
 #       core principle. This hook is that runtime backstop.
 #
-# MODE  (AC4 — no hardcode) env var SST3_BRANCH_GUARD_MODE:
-#         WARN  default, shipped — exit 0 + systemMessage (operator) AND
-#               hookSpecificOutput.additionalContext (agent — dotfiles#577 AC 1.2;
-#               the systemMessage alone never reached the agent); command STILL
-#               RUNS (advisory; surfaces false positives before it can block).
-#         DENY  operator-gated flip — exit 2 + stderr; command BLOCKED.
+# MODE  (AC4 — no hardcode) env var SST3_BRANCH_GUARD_MODE, set by the operator in the
+#       shell that launches Claude Code (an agent cannot set a hook's environment):
+#         unset  default (dotfiles#590 Stage 5, the operator's "Block in ~/DevProjects only"):
+#                exit 2 + stderr, command BLOCKED, when it moves HEAD in one of the
+#                operator's real repositories — under SST3_GUARD_REPOS_ROOT (default
+#                ~/DevProjects), a linked worktree of one wherever it sits, or a directory
+#                the guard cannot tell (sst3_in_repos_root, _lib-repo-identity.sh). Anywhere
+#                else (a throwaway repo under /tmp) it is allowed: exit 0, no message, one
+#                audit line. The shell reader decides what moves HEAD, so a command that only
+#                names `git checkout` (a here-doc, a grep) is not blocked; without the reader
+#                the segment loop below decides. No repos-root folder = blocked everywhere.
+#         DENY   exit 2 + stderr everywhere, on every segment-loop FLAG.
+#         WARN   advisory only: exit 0 + systemMessage (operator) AND
+#                hookSpecificOutput.additionalContext (agent — dotfiles#577 AC 1.2); the
+#                command STILL RUNS.
 #       An exit-2 PreToolUse hook stops the tool call BEFORE permission rules
 #       are evaluated, so DENY overrides the `permissions.allow`
 #       `Bash(git checkout:*)` entry in claude/settings.local.json. Verbatim,
@@ -51,11 +60,10 @@
 #       SST3_CANON_CLONE overrides the clone path (tests); with no symlinked
 #       ~/.claude/commands there is no runtime canon to lock.
 #
-# AUDIT (AC5 / AP #12 — observability at write time)  Every fire (WARN or
-#       DENY) appends one structured line to ~/.claude/hooks/branch-guard.log
-#       (override path via SST3_BRANCH_GUARD_LOG). This makes the operator's
-#       WARN→DENY activation gate *measurable*: flip after a recorded
-#       clean-observation window.
+# AUDIT (AC5 / AP #12 — observability at write time)  Every fire (block, warn,
+#       or a default-mode move allowed outside the real repositories) appends one
+#       structured line to ~/.claude/hooks/branch-guard.log (override path via
+#       SST3_BRANCH_GUARD_LOG).
 #
 # CONTRACT  stdin = PreToolUse JSON; `.tool_input.command` read via jq.
 #       Parse-failure stance (AC2, fail-toward-FLAG): jq missing, or a branch
@@ -79,32 +87,56 @@
 #       subcommand are indirected through separately-assigned vars with no
 #       literal `git`/`checkout` token anywhere (`a=git;b=checkout; $a $b x`)
 #       is out of scope — resolving it requires a shell interpreter. That form
-#       is deliberate obfuscation, not the accidental-drift threat; WARN-first
-#       + the AC5 audit log + operator-gated DENY are the compensating control.
+#       is deliberate obfuscation, not the accidental-drift threat; the AC5
+#       audit log is the compensating control. In default mode a git run through
+#       a variable (`$GIT checkout x`) is outside the reader's view too.
 set -uo pipefail
 
-MODE="${SST3_BRANCH_GUARD_MODE:-WARN}"
+MODE="${SST3_BRANCH_GUARD_MODE:-}"
+[[ "$MODE" == WARN || "$MODE" == DENY ]] || MODE=""
 LOG="${SST3_BRANCH_GUARD_LOG:-$HOME/.claude/hooks/branch-guard.log}"
+REPOS_ROOT="${SST3_GUARD_REPOS_ROOT:-$HOME/DevProjects}"
 
 # WARN_MSG is the operator's systemMessage; WARN_CTX is the agent's additionalContext
 # and carries no SST3_* mode hint (an agent cannot set a hook's environment — AC 1.3).
 # Both are JSON-escaped by _lib-hook-output.sh, which needs no jq.
-WARN_MSG='SST3 branch-safety: this git command moves/clobbers HEAD in the shared or worktree clone — the dotfiles#488 isolation hazard. Use the EnterWorktree tool (see CLAUDE.md Branch Safety section). WARN mode: the command STILL RAN; set SST3_BRANCH_GUARD_MODE=DENY to block.'
+WARN_MSG='SST3 branch-safety: this git command moves/clobbers HEAD in the shared or worktree clone — the dotfiles#488 isolation hazard. Use the EnterWorktree tool (see CLAUDE.md Branch Safety section). WARN mode (SST3_BRANCH_GUARD_MODE=WARN): the command STILL RAN; unset it to block branch moves in your repositories.'
 WARN_CTX='SST3 branch-safety: the git command you just ran moves or clobbers HEAD in a shared or worktree clone (the dotfiles#488 isolation hazard); it was allowed and has run. Never switch branches: check that this worktree is still on its solo branch (git branch --show-current) and move work into an isolated worktree with the EnterWorktree tool (CLAUDE.md Branch Safety section).'
 DENY_MSG='SST3 branch-safety: branch switch/clobber BLOCKED (dotfiles#488 worktree-isolation invariant). Use the EnterWorktree tool; see CLAUDE.md Branch Safety section. (SST3_BRANCH_GUARD_MODE=DENY)'
 
 # shellcheck source=_lib-hook-output.sh
 source "$(dirname "${BASH_SOURCE[0]}")/_lib-hook-output.sh"
+# shellcheck source=_lib-repo-identity.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_lib-repo-identity.sh"
+# An inherited GIT_DIR / GIT_WORK_TREE / GIT_INDEX_FILE / GIT_COMMON_DIR / GIT_OBJECT_DIRECTORY
+# would make every repository probe below (the canon lock, the repos-root test) describe the
+# parent's repo instead of the command's (AP #31); cleared before the first git call.
+sst3_scrub_git_env
 
 audit() {
-  # AC5: ts=<iso> cwd=<dir> cmd=<matched> mode=<WARN|DENY> decision=<warn|deny>
+  # AC5: ts=<iso> cwd=<dir> cmd=<matched> mode=<WARN|DENY|DEFAULT> decision=<warn|deny|allow>
   local decision="$1" cmd="$2" rec
   printf -v rec 'ts=%s cwd=%s cmd=%s mode=%s decision=%s' \
-    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$PWD" "$cmd" "$MODE" "$decision"
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$PWD" "$cmd" "${MODE:-DEFAULT}" "$decision"
   sst3_audit_append "$LOG" "$rec" branch-guard || :
 }
 
-# Decision sink. WARN → advisory (command runs); DENY → block (exit 2).
+# Default-mode sink: block <cmd>, which moves HEAD in <where> (a real repository), or in a
+# directory the guard cannot tell when <where> is empty (<why> says which part).
+block() {
+  local cmd="$1" where="$2" why="${3:-}"
+  audit deny "$cmd"
+  if [[ -n "$where" ]]; then
+    printf 'SST3 branch-safety: BLOCKED — this git command switches branch or moves HEAD in %s, one of your repositories under %s (dotfiles#488 worktree-isolation invariant). Work in your own worktree (the EnterWorktree tool; CLAUDE.md Branch Safety section). A throwaway repository outside %s (for example under /tmp) is not blocked.\n' \
+      "$where" "$REPOS_ROOT" "$REPOS_ROOT" >&2
+  else
+    printf 'SST3 branch-safety: BLOCKED — this git command switches branch or moves HEAD in a directory the guard cannot tell (%s), so it may be one of your repositories under %s. Name the directory literally (git -C /tmp/scratch/repo checkout …, or cd /tmp/scratch/repo && git checkout …); a throwaway repository outside %s is not blocked.\n' \
+      "${why:-cd -, popd, or a variable set at run time or more than once}" "$REPOS_ROOT" "$REPOS_ROOT" >&2
+  fi
+  exit 2
+}
+
+# Operator-set mode sink. WARN → advisory (command runs); DENY → block (exit 2).
 flag() {
   local cmd="$1"
   if [[ "$MODE" == "DENY" ]]; then
@@ -119,13 +151,23 @@ flag() {
 safe() { exit 0; }
 
 raw_stdin="$(cat 2>/dev/null || true)"
+# The payload text with quotes, backslashes and JSON-escaped line continuations removed: when jq
+# cannot read the payload, a default-mode guard judges only a payload that names a branch verb.
+raw_plain="${raw_stdin//\\\\\\n/}"; raw_plain="${raw_plain//[\'\"\\]/}"
+raw_names_verb() {
+  [[ "$raw_plain" == *checkout* || "$raw_plain" == *switch* || "$raw_plain" == *bisect* \
+     || "$raw_plain" == *symbolic-ref* || "$raw_plain" =~ (^|[^[:alnum:]_.-])gh[[:space:]] || "$raw_stdin" == *"\$'"* ]]
+}
 
 if ! command -v jq >/dev/null 2>&1; then
-  # AC2: jq missing — WARN degraded-advisory (fail-open), DENY fail-CLOSED.
-  if [[ "$MODE" == "DENY" ]]; then
-    printf 'SST3 branch-safety: jq not found — fail-CLOSED in DENY mode (cannot verify command safety). Install jq (apt install jq; scripts/provision.sh installs it from wsl/packages.txt) or use WARN.\n' >&2
+  # AC2: jq missing — WARN degraded-advisory (fail-open), DENY fail-CLOSED; default:
+  # fail-CLOSED in a real repository (the hook's own directory: no .cwd without jq) when the
+  # payload names a branch verb, nothing said otherwise.
+  if [[ "$MODE" == "DENY" ]] || { [[ -z "$MODE" ]] && raw_names_verb && sst3_in_repos_root "$PWD"; }; then
+    printf 'SST3 branch-safety: jq not found — fail-CLOSED (cannot verify command safety). Install jq (apt install jq; scripts/provision.sh installs it from wsl/packages.txt).\n' >&2
     exit 2
   fi
+  [[ -z "$MODE" ]] && safe
   sst3_hook_emit PreToolUse \
     'SST3 branch-safety: jq is not installed, so the branch guard could not inspect the command you just ran. If it switched or created a branch, check that this worktree is still on its solo branch (CLAUDE.md Branch Safety section).' \
     'SST3 branch-safety: jq not found — classifier degraded, command not inspected. Verify branch safety manually (CLAUDE.md Branch Safety section). Install jq: apt install jq (scripts/provision.sh installs it from wsl/packages.txt).'
@@ -142,6 +184,11 @@ CMD="$(printf '%s' "$raw_stdin" | jq -r '.tool_input.command // empty' 2>/dev/nu
 # `.tool_input.command` (EnterWorktree / non-Bash tool surface) parses fine
 # (jq rc=0, CMD empty) and still SAFEs on the next line — unaffected.
 if [[ $jqrc -ne 0 && -n "${raw_stdin//[[:space:]]/}" ]]; then
+  if [[ -z "$MODE" ]]; then
+    raw_names_verb && sst3_in_repos_root "$PWD" \
+      && block "$(printf '%.200s' "$raw_stdin" | tr '\n' ' ')" "" "the hook payload is not valid JSON, so the command could not be read; judged by $PWD"
+    safe
+  fi
   flag "$(printf '%.200s' "$raw_stdin" | tr '\n' ' ')"
 fi
 [[ -z "$CMD" ]] && safe   # valid JSON, no command field (non-Bash / EnterWorktree) — nothing to classify
@@ -415,11 +462,10 @@ classify_segment() {
     # (the earlier `unwrapped`-gate was removed as too narrow). NOTE: a
     # *resolved* `git commit -m "…checkout…"`
     # never reaches this branch (lead IS git → verb-classified as commit →
-    # SKIP above). The accepted cost is a WARN-mode FLAG on exotic
-    # consumer-of-the-literal forms (`echo git checkout`, `grep 'git switch'`)
-    # — acceptable-by-design per AC2 fail-toward-FLAG + WARN-first (the
-    # command still runs; the AC5 audit log makes it visible before the
-    # operator gates DENY). `git`/`checkout` must each be whole shell-words
+    # SKIP above). The accepted cost is a FLAG on exotic consumer-of-the-literal
+    # forms (`echo git checkout`, `grep 'git switch'`): advisory in WARN mode,
+    # blocked in DENY mode; the default mode lets the shell reader decide,
+    # which reads them as data. `git`/`checkout` must each be whole shell-words
     # (so `git-checkout`, `gitcheckout`, `mygit checkout` do NOT match).
     if [[ "$seg" =~ (^|[^[:alnum:]_.-])git([^[:alnum:]_-].*)?[^[:alnum:]_-](checkout|switch)([^[:alnum:]_-]|$) ]]; then
       echo FLAG; return
@@ -474,7 +520,7 @@ seg_hides_branch_verb() {
   while [[ "${ww[j]-}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do ((j++)); done
   local lead="${ww[j]-}"
   case "$lead" in eval|bash|sh|*/bash|*/sh) return 0 ;; esac
-  [[ "$s" == *'$('* || "$s" == *'`'* || "$s" == *'<<'* ]] && return 0
+  [[ "$s" == *'$('* || "$s" == *'`'* || "$s" == *\<\<* ]] && return 0
   return 1
 }
 
@@ -498,16 +544,24 @@ CUR="$(printf '%s' "$raw_stdin" | jq -r '.cwd // empty' 2>/dev/null)"
 # A command the reader cannot read whole (missing, failed, or an opaque part) is DENY here
 # when the guard's directory is in the canon and the quote-stripped text names a branch verb
 # (#577 Stage 5 fix review 2). The loop stays as a second reading.
-canon_pass() {
-  local lib out dir verdict unread=""
+# The reader runs once; the canon lock and the default mode both read its records.
+# READER_RAN = it read the command (opaque parts included); READER_UNREAD = why part of it was
+# not read, or empty.
+READER_OUT="" READER_UNREAD="" READER_RAN=""
+run_reader() {
+  local lib
   lib="$(dirname "${BASH_SOURCE[0]}")/_lib-shellcmd.py"
   if ! command -v python3 >/dev/null 2>&1 || [[ ! -f "$lib" ]]; then
-    unread="python3 or $lib missing"
-  elif ! out="$(printf '%s' "$RAW_CMD" | python3 "$lib" git --cwd "$CUR" 2>/dev/null)"; then
-    unread="the shell reader failed"
+    READER_UNREAD="python3 or $lib missing"
+  elif ! READER_OUT="$(printf '%s' "$RAW_CMD" | python3 "$lib" git --cwd "$CUR" 2>/dev/null)"; then
+    READER_UNREAD="the shell reader failed"
   else
-    unread="$(printf '%s\n' "$out" | jq -r 'select(has("opaque")) | .opaque' 2>/dev/null | head -n 1)"
+    READER_RAN=1
+    READER_UNREAD="$(printf '%s\n' "$READER_OUT" | jq -r 'select(has("opaque")) | .opaque' 2>/dev/null | head -n 1)"
   fi
+}
+canon_pass() {
+  local out="$READER_OUT" dir verdict unread="$READER_UNREAD"
   if [[ -n "$unread" ]]; then
     audit canon-pass-unread "$unread"
     if in_canon "$CUR" && [[ "${RAW_CMD//[\'\"\\]/}" =~ (^|[^[:alnum:]_-])(checkout|switch|bisect|symbolic-ref|co)([^[:alnum:]_-]|$) ]]; then
@@ -539,6 +593,8 @@ canon_pass() {
   done <<<"$out"
   return 0
 }
+EVENT_CWD="$CUR"
+run_reader
 [[ -n "$CANON" ]] && canon_pass
 
 # Split the whole command on shell control operators, scan every segment.
@@ -547,6 +603,7 @@ canon_pass() {
 NORM="${CMD//&&/$'\n'}"; NORM="${NORM//||/$'\n'}"
 NORM="${NORM//;/$'\n'}"; NORM="${NORM//|/$'\n'}"
 want_flag=0
+FLAG_DIRS=()     # where each flagged segment's git acts (the default mode's fallback reading)
 while IFS= read -r seg; do
   [[ -z "${seg// /}" ]] && continue
   if cdt="$(seg_cd_target "$seg")"; then CUR="$(resolve_dir "$CUR" "$cdt")"; continue; fi
@@ -565,7 +622,52 @@ while IFS= read -r seg; do
   fi
   [[ "$verdict" == SAFE_CREATE ]] && continue                    # solo/ create outside the canon clone
   want_flag=1                                                    # parsed git branch op → fire
+  while IFS= read -r d; do [[ -n "$d" ]] && FLAG_DIRS+=("$d"); done < <(seg_git_dirs "$seg" "$CUR")
 done <<<"$NORM"
+
+# Default mode: block a branch move the shell reader finds in one of the operator's real
+# repositories or in a directory it cannot tell; allow it anywhere else. The reader, not the
+# segment loop, decides what moves HEAD: the loop also flags a command that only names
+# `git checkout` (a here-doc, a grep), which were 1,607 of the 1,838 warns logged
+# 2026-09-25..12-13. Without the reader the loop's flags and directories decide.
+default_decide() {
+  local rec dir verb verdict moved="" unknown="" d
+  local -a args
+  if [[ -n "$READER_RAN" ]]; then
+    while IFS= read -r rec; do
+      verb="$(jq -r '.verb' <<<"$rec")"
+      dir="$(jq -r 'if .git_dir then (.git_dir | if endswith("/.git") then rtrimstr("/.git") else . end) else (.cwd // "") end' <<<"$rec")"
+      mapfile -d '' -t args < <(jq -j '.args[] | . + "\u0000"' <<<"$rec")
+      case "$verb" in
+        checkout) verdict="$(if [[ -d "$dir" ]]; then cd -- "$dir" 2>/dev/null || :; fi; classify_checkout "${args[@]}")" ;;
+        switch)   verdict="$(classify_switch "${args[@]}")" ;;
+        *'$'*)    verdict=FLAG ;;                                    # git $c …: the verb exists only at run time
+        *)        continue ;;
+      esac
+      [[ "$verdict" == SAFE || "$verdict" == SAFE_CREATE ]] && continue
+      if [[ -n "$CANON_DEFAULT" && "$verdict" == "MOVE $CANON_DEFAULT" && -n "$dir" ]] && in_canon "$dir"; then
+        continue                                                     # the canon lock's recovery
+      fi
+      if [[ -z "$dir" ]]; then unknown=1; continue; fi
+      sst3_in_repos_root "$dir" && block "$CMD" "$dir"
+      moved="$dir"
+    done < <(printf '%s\n' "$READER_OUT" | jq -c 'select(.tool == "git" and has("verb"))' 2>/dev/null)
+    [[ -n "$unknown" ]] && block "$CMD" ""
+    if [[ -n "$READER_UNREAD" && "${RAW_CMD//[\'\"\\]/}" =~ (^|[^[:alnum:]_-])(checkout|switch)([^[:alnum:]_-]|$) ]] \
+       && sst3_in_repos_root "$EVENT_CWD"; then
+      block "$CMD" "" "part of the command only exists when it runs ($READER_UNREAD); judged by $EVENT_CWD"
+    fi
+  else
+    [[ $want_flag -eq 1 ]] || safe
+    for d in "${FLAG_DIRS[@]}" "$EVENT_CWD"; do
+      sst3_in_repos_root "$d" && block "$CMD" "" "the shell reader did not run ($READER_UNREAD); judged by $d"
+    done
+    moved="${FLAG_DIRS[0]:-$EVENT_CWD}"
+  fi
+  [[ -n "$moved" ]] && audit allow "$CMD"
+  safe
+}
+[[ -z "$MODE" ]] && default_decide
 
 [[ $want_flag -eq 1 ]] && flag "$CMD"
 safe

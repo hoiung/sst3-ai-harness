@@ -27,7 +27,9 @@ USAGE  python3 _lib-shellcmd.py <mode> [--cwd DIR] < command-text
                as data (anything but echo, printf, grep, rg, jq, rm and a few git verbs): it
                may run them elsewhere (ssh, docker exec, su -c), so the caller keeps its
                whole-text check for that command line (#582).
-  cwd is null where the directory cannot be known (`cd -`, `cd $VAR`, popd past the start).
+  cwd is null where the directory cannot be known (`cd -`, popd past the start, `cd $VAR` unless
+  the command sets VAR once to a plain path, or to `$(mktemp …)` whose parent is in no git
+  repository: read as <parent>/<mktemp>).
   Every mode adds {"opaque": why} for a part whose text only exists at run time: a script
   piped in from a program the reader cannot run, a process-substitution script, a script or
   eval whose words expand at run time, xargs operands from an unknown pipe. Reading more
@@ -52,6 +54,9 @@ REDIRS = ("&>>", "<<<", "<<-", "<<", "<>", "<&", ">>", ">&", ">|", "&>", "<", ">
 ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 MAX_DEPTH = 8
 OPAQUE: list = []           # why a part of the command could not be read (main() resets it)
+SOURCE = ""                 # the whole command text (main() sets it): where a variable is set
+VAR_LEAD = re.compile(r"^\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))(?=/|$)")
+MKTEMP = re.compile(r"\$\(\s*mktemp((?:\s+[^\s()`$;&|<>]+)*)\s*\)")
 
 
 class Word:
@@ -308,6 +313,12 @@ def expand_path(w: Word, st: State):
             if val is None:
                 return None
             t = val + t[len(var):]
+    m = VAR_LEAD.match(t)
+    if m:
+        val = _var_dir(m.group(1) or m.group(2), st)
+        if val is None:
+            return None
+        t = val + t[m.end():]
     if "$" in t or "`" in t or "*" in t or "?" in t:
         return None
     if not t:
@@ -317,6 +328,80 @@ def expand_path(w: Word, st: State):
             return None
         t = os.path.join(st.cwd, t)
     return os.path.normpath(t)
+
+
+def _set_once(name: str) -> bool:
+    """True when the command sets NAME by one plain assignment and rebinds it no other way: a
+    loop, read, declare/local, printf -v, mapfile, getopts, let, (( )) or ${NAME:=…} would
+    change it where the reader does not follow, and a second assignment may sit in a branch
+    the shell does not take."""
+    n = re.escape(name)
+    if len(re.findall(rf"(?:^|[\s;&|(){{}}`]){n}\+?=", SOURCE)) != 1:
+        return False
+    rebind = (rf"\b(?:for|select)\s+{n}\b",
+              rf"\b(?:read|mapfile|readarray|declare|typeset|local|readonly|let)\b[^\n;&|]*[\s=]{n}\b",
+              rf"\bprintf\s+(?:-\S+\s+)*-v\s*{n}\b", rf"\bgetopts\s+\S+\s+{n}\b",
+              rf"\(\([^)]*\b{n}\b", rf"\$\{{{n}:?=")
+    return not any(re.search(p, SOURCE) for p in rebind)
+
+
+def _mktemp_parent(args, st: State):
+    """The folder `mktemp ARGS` makes its file or directory in (GNU options), or None."""
+    tmp = st.env.get("TMPDIR") or os.environ.get("TMPDIR") or "/tmp"  # sst3-sec: justified: only names the folder mktemp would use; returned as a path string, never opened or run
+    dir_opt, tflag, template, i = None, False, None, 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            template = args[i + 1] if i + 1 < len(args) else None
+            break
+        if a.startswith("--tmpdir"):
+            dir_opt = a.split("=", 1)[1] if "=" in a else ""
+        elif a.startswith("-") and not a.startswith("--") and len(a) > 1:
+            for j, ch in enumerate(a[1:], 1):
+                if ch == "t":
+                    tflag = True
+                elif ch == "p":
+                    if a[j + 1:]:
+                        dir_opt = a[j + 1:]
+                    else:
+                        i += 1
+                        dir_opt = args[i] if i < len(args) else ""
+                    break
+        elif not a.startswith("-"):
+            template = a
+        i += 1
+    if dir_opt is not None:
+        base = dir_opt or tmp
+    elif tflag or template is None:
+        base = tmp
+    else:
+        base = os.path.dirname(template) or "."    # a bare template is made in the current folder
+    return expand_path(_word(base), st)
+
+
+def _var_dir(name: str, st: State):
+    """The directory in a variable this command set once: a plain path, or the fresh directory
+    `$(mktemp …)` makes, read as <parent>/<mktemp> when that parent is in no git repository (a
+    new folder inside a repository is that repository to git, so it stays unknown)."""
+    v = st.shvars.get(name)
+    if v is None or not _set_once(name):
+        return None
+    m = MKTEMP.fullmatch(v)
+    if m:
+        parent = _mktemp_parent(m.group(1).split(), st)
+        if parent is None or not os.path.isdir(parent):
+            return None
+        try:
+            inrepo = subprocess.run(["git", "-C", parent, "rev-parse", "--git-dir"],  # sst3-sec: justified: argv list, no shell; fixed arguments, the path is an option value
+                                    capture_output=True, env=_clean_env()).returncode == 0
+        except (OSError, ValueError):
+            return None
+        return None if inrepo else parent.rstrip("/") + "/<mktemp>"
+    if v == "~" or v.startswith("~/"):
+        v = st.home + v[1:]
+    if not v or re.search(r"[\s$`*?\[]", v):
+        return None
+    return v
 
 
 def parse(src: str, st: State, depth: int, emit):
@@ -360,7 +445,7 @@ def parse(src: str, st: State, depth: int, emit):
                 saved.append(st.copy())
             elif val == ")" and saved:
                 old = saved.pop()
-                st.cwd, st.env, st.stack = old.cwd, old.env, old.stack
+                st.cwd, st.env, st.stack, st.shvars = old.cwd, old.env, old.stack, old.shvars
     flush(";")
 
 
@@ -688,9 +773,9 @@ def git_view(argv, st: State, env):
             continue
         if t == "-C":
             if val.s() != "":      # git -C "" is a no-op
-                cwd = expand_path(val, State(cwd, st.home))
+                cwd = expand_path(val, State(cwd, st.home, st.env, shvars=st.shvars))
         elif t == "--git-dir":
-            git_dir = expand_path(val, State(cwd, st.home))
+            git_dir = expand_path(val, State(cwd, st.home, st.env, shvars=st.shvars))
         elif t == "-c":
             k, _, v = val.s().partition("=")
             configs.append((k.lower(), v))
@@ -1004,6 +1089,8 @@ def main(argv):
     st.env.update(exported)
     records = []
     OPAQUE.clear()
+    global SOURCE
+    SOURCE = text
 
     def emit(av, s, env):
         name = os.path.basename(av[0].s())

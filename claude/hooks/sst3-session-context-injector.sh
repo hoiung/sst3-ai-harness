@@ -65,7 +65,7 @@ fi
 
 # Resume pointer (dotfiles#510): lives under $HOME (NOT a literal `~`, which bash does
 # not expand inside a ${VAR:-…} default) so it survives a WSL VM idle-reap / reboot,
-# unlike the legacy /tmp location.
+# unlike the legacy /tmp location (a stock install empties /tmp at every boot).
 #
 # REPO-SCOPED since dotfiles#568. It was ONE global file (`current-task.txt`) shared by
 # every concurrent session in every repo: /handover overwrote it from whichever session

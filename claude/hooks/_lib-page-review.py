@@ -392,7 +392,7 @@ def load_state(session: str, payload: dict, event: str) -> tuple[dict, bool]:
 
 def picture_dir() -> str:
     """Where the printed shoot command writes pictures: kept PICTURE_PRUNE_DAYS, outside /tmp
-    (a reboot or WSL reap wipes /tmp), so the pictures a review cites outlast the session."""
+    (a stock install empties /tmp at every boot), so the pictures a review cites outlast the session."""
     env = os.environ.get("SST3_PAGE_REVIEW_PICTURE_DIR")  # sst3-sec: justified: the operator's picture folder; only printed in the message and pruned by age under it
     if env:
         return env

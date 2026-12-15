@@ -12,7 +12,7 @@ Optional argument: `/handover <one-line note>` — a free-text hint folded into 
 
 Compaction keeps only a summary; this command writes **state + next-steps + learnings** + the operator goal **verbatim** (paraphrase = drift), plus evidence anchors, to a file the post-compact context is commanded to re-read.
 
-**Handovers live in `~/handover`, NOT auto-memory** — a session-scoped resume aid, not durable. `~/handover` (WSL `$HOME`, outside every git repo) survives compaction AND a WSL VM restart — unlike `/tmp`, which a VM teardown wipes. The `SessionStart` compact hook re-injects `~/handover/current-task-<repo>.txt`, pointing the post-compact context at the handover file.
+**Handovers live in `~/handover`, NOT auto-memory** — a session-scoped resume aid, not durable. `~/handover` (WSL `$HOME`, outside every git repo) survives compaction AND a WSL VM restart — unlike `/tmp`, which every process shares and a stock install empties at every boot. The `SessionStart` compact hook re-injects `~/handover/current-task-<repo>.txt`, pointing the post-compact context at the handover file.
 
 **Do NOT write the handover to auto-memory or add a `MEMORY.md` index bullet** — it bloats the auto-loaded index for no resume value. Auto-memory is for *durable* facts (user/feedback/project/reference); a per-session resume snapshot belongs in `~/handover`. A durable lesson from this session → a separate `feedback_*` / `project_*` memory, not a handover.
 

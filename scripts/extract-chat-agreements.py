@@ -185,6 +185,11 @@ _PARSED_TYPES = frozenset({"user", "queue-operation"})
 #   api-request-route  330 records in that session, keys exactly {credential, provider,
 #               sessionId, type}; the values name the provider and the sign-in kind.
 #               No free-text field.
+# Re-derived 2026-12-18 (dotfiles#595 Stage 4: the tool exited 3 on that session):
+#   call-started  196 records in that session, keys exactly {input, lastRowUuid, name,
+#               promptUuid, sessionId, timestamp, toolUseId, type}; `name` is a tool name
+#               and `input` that tool call's arguments: the assistant's own tool call, no
+#               operator-typed text.
 _KNOWN_IGNORED = frozenset({
     "agent-name",
     "ai-title",
@@ -196,6 +201,7 @@ _KNOWN_IGNORED = frozenset({
     "atis-latch",
     "attachment",
     "bridge-session",
+    "call-started",
     "continued-in",
     "cost-state",
     "custom-title",

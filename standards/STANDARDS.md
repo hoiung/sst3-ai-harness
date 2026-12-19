@@ -1692,7 +1692,7 @@ Operator rule, 2026-11-15. The Three-Tier Testing Framework says what KINDS of t
 
 Operator rule, 2026-11-24, for everything built. A limit on what a build reads, calls or spends needs a good reason, written beside it. A cap on coverage drops work before any rule has judged it: a missed result nobody chose.
 
-- **Allowed reasons.** Not being treated as spam, blocked or throttled: pacing, a polite request rate, retries with backoff, respecting a site's refusal (a 403, a robots rule), never beating a CAPTCHA. Also a provider's hard limit (an API's output or request-size ceiling: read in parts, or record and report what did not fit, never drop it quietly), safety, the law, or data size.
+- **Allowed reasons.** Not being treated as spam, blocked or throttled: pacing, a polite request rate, retries with backoff, respecting a site's refusal (a 403, a robots rule), never beating a CAPTCHA; preventing a check (pacing, person-like input) is allowed; never solving one or disguising the browser. Also a provider's hard limit (an API's output or request-size ceiling: read in parts, or record and report what did not fit, never drop it quietly), safety, the law, or data size.
 - **Never a reason.** Saving usage on a flat-rate Claude subscription (Claude Code, `claude -p`): it is already paid for. Coverage: how many pages, items, areas, lots or results get read.
 - **A batch size is not a cap** when it splits the work and everything is still read in the same run. Its comment says so.
 - **Every limit kept has its reason in a comment beside it**, in the code or the config. A kept limit with no reason is a GAP (`stage-4/ralph-review.md` "The three kinds of finding").

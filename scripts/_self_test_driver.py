@@ -87,8 +87,9 @@ DRIFT_TYPES = (
     "truncation",
 )
 
-# Per-fixture timeout — wrapper-lane fixtures are tiny; 30s is generous.
-FIXTURE_TIMEOUT_SEC = 30
+# Per-fixture timeout: only for one that hangs. The longest (stage5-record-skip-542) uses 9 s of CPU and took 75 s on a
+# busy PC (load 100 on 20 cores), so a shorter limit fails a good fixture there.
+FIXTURE_TIMEOUT_SEC = 180
 
 
 def _emit(record: dict[str, Any]) -> None:

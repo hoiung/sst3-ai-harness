@@ -18,12 +18,13 @@ TRACKED_AUTOSTAGE_FOLDERS = ["SST3-metrics", "archive", "docs"]
 # the template counted, not growth; measured after #592); templates +4 for the uv .venv line;
 # standards +6 for the "Other live sessions" rule and templates +72 for its CLAUDE_TEMPLATE
 # pointer line; the total, re-measured after both, is 14 under its old cap (2026-12-13);
-# standards and the total +26 for the CAPTCHA rule's prevention clause (#596, 2026-12-19).
+# standards and the total +26 for the CAPTCHA rule's prevention clause (#596, 2026-12-19) and
+# +578 for the "Standard page parts" section, two operator rules (2026-12-22).
 LIMITS = {
-    "SST3_TOTAL_TARGET": 184636,
-    "SST3_TOTAL_CAP": 184636,
+    "SST3_TOTAL_TARGET": 185214,
+    "SST3_TOTAL_CAP": 185214,
     "SST3/workflow": 9662,
-    "SST3/standards": 65034,
+    "SST3/standards": 65612,
     "SST3/templates": 18407,
     "SST3/reference": 21471,
     ".claude/commands": 17123,

@@ -1704,6 +1704,26 @@ Operator rule, 2026-11-24, for everything built. A limit on what a build reads, 
 
 Any message a project sends its customers or its owner (email, SMS, WhatsApp, Telegram, a social post, a letter, a web page or popup) follows the `readable-messages` skill where it is installed: its per-channel rules, the routes to check, and which project rules win.
 
+<!-- stages: 2,4 -->
+## Standard page parts
+
+Operator rules, 2026-12-02, for every site or platform with these pages (Issue #19). Follow the pattern in the project's own colours.
+
+**The paid card.** The page a customer comes back to after any payment (a ticket, a membership, an add-on) opens with it: at the top, before anything but the page's own heading.
+
+- **Look**: a pale green ground with a 2px green border and rounded corners; a filled green circle with a white tick, on the left; **Thanks, your payment has gone through.** in bold. The tick is an inline SVG (no script, no picture file), styled by a class.
+- **When**: once the payment is confirmed, and only then. The confirming page and the refused page keep their own words and show no card; nor does a free or refunded order.
+- **References**: consumer-private-T `src/views/paid-card.ts` (the look and when it shows); consumer-private-R `worker/src/brand.ts` `PAID_CARD` and `PAID_STYLE` (the look the operator chose).
+
+**The admin warning bar.** Every super-user or super-admin backend has one bar across the top of every page (`position: sticky; top: 0`).
+
+- **When**: only while a very important problem stands (money taken and nothing given for it, something on sale that cannot be bought, a service stopped, messages not sent); no bar while there is none. The operator picks the problems. A switch the operator turns off on purpose is not a fault: it stays a block on its page, never a line.
+- **Each problem**: one line in plain words, and a white outline button to the page where it is fixed.
+- **Look**: dark red, darker than the button red (`color-mix(in srgb, <red> 72%, #000)`), white bold words; words and buttons smaller on a phone.
+- **A failing check** shows a line of its own and is logged, and has a time limit: it never takes the admin down, holds a page up or hides a problem.
+- **Every page**: added in one place (the shared page shell or a response hook), so a new page has it with no edit; never on the login page or its refusal.
+- **References**: consumer-private-T `src/admin-warnings.ts` and `src/views/admin-bar.ts` (all of it); consumer-private-R `worker/src/warnings.ts` (Issue #15; the look and the lines); project-a `reporting/frontend/src/components/StaleBuildBanner.jsx` (the sticky bar only).
+
 <!-- stages: always -->
 ## Installing outside tools
 

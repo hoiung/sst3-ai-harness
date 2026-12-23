@@ -29,8 +29,9 @@
 #       sst3-branch-guard.sh canon_clone(); SST3_CANON_CLONE overrides it (tests). No
 #       symlinked install means no runtime canon: silent.
 #
-# LIMIT A push started with run_in_background may still be running when this hook fires;
-#       the clone is then current up to whatever origin had. The next push catches up.
+# BACKGROUND  A push started with run_in_background is still running when this hook fires, so
+#       there is nothing to catch up to yet: the agent is told to run the catch-up the moment
+#       the push ends (dotfiles#595: every session's commits were refused for 13 minutes).
 #
 # CONTRACT  stdin = PostToolUse JSON; `.tool_input.command` and `.cwd` read via jq. The
 #       command is split by _lib-shellcmd.py (beside the hooks); when it cannot be read and
@@ -132,6 +133,12 @@ if [[ "$fires" == dotfiles ]]; then
   PUSH="a push from a dotfiles checkout ran"
 else
   PUSH="a push ran whose repository the hook could not tell (checked anyway: the fast-forward is safe whoever pushed)"
+fi
+
+if [[ "$(printf '%s' "$raw_stdin" | jq -r '.tool_input.run_in_background // false' 2>/dev/null)" == true ]]; then
+  say "$PUSH in the background, so the shared clone $CANON is not caught up yet. The moment the push ends well, run: git -C $CANON fetch origin && git -C $CANON merge --ff-only @{upstream} (only on its default branch, with no tracked changes). Every session's consumer hooks refuse commits while it is behind." \
+    "background push: $CANON is caught up by hand when it ends."
+  exit 0
 fi
 
 # Fast-forward the canon clone, or say why not. coreutils timeout bounds a hung fetch where

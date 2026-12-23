@@ -33,7 +33,9 @@
 #                       receiver of a method call — `offenders = []` followed
 #                       by `offenders.append(x)` is the accumulator idiom every
 #                       enumerator gate uses, and folding it would report all
-#                       of them. Measured on a 45-file two-repo corpus: 0
+#                       of them; nor a list, dict or set handed to a call or
+#                       stored into (`calls = []` ... `run(fake(calls))`: a
+#                       stand-in's record of its calls). Measured on a 45-file two-repo corpus: 0
 #                       findings with the receiver rule, 21 (~all accumulators)
 #                       without it. Nothing is executed; only literals,
 #                       substituted locals and a closed set of pure operators
@@ -172,6 +174,7 @@ def is_truthy_const(node):
     return isinstance(node, ast.Constant) and bool(node.value) and node.value is not False
 
 LITERAL_NODES = (ast.Constant, ast.List, ast.Dict, ast.Set, ast.Tuple)
+MUTABLE_NODES = (ast.List, ast.Dict, ast.Set)
 
 class _NoValue:
     def __repr__(self): return "<no-value>"
@@ -252,6 +255,18 @@ def literal_env(fn):
     mutated = {n.func.value.id for n in ast.walk(fn)
                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
                and isinstance(n.func.value, ast.Name)}
+    # A list, dict or set handed to a call (`run(fake(calls))`) or stored into
+    # (`seen[k] = v`) may be changed there: a stand-in's record of its calls is
+    # the test's evidence, not a constant. A tuple or a scalar cannot change.
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Call):
+            for arg in list(n.args) + [k.value for k in n.keywords]:
+                if isinstance(arg, ast.Name) and isinstance(env.get(arg.id), MUTABLE_NODES):
+                    mutated.add(arg.id)
+        elif (isinstance(n, (ast.Subscript, ast.Attribute))
+              and isinstance(n.ctx, (ast.Store, ast.Del))
+              and isinstance(n.value, ast.Name)):
+            mutated.add(n.value.id)
     return {k: v for k, v in env.items()
             if assigned.get(k, 0) == 1 and k not in mutated}
 

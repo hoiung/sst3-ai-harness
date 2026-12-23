@@ -14,6 +14,15 @@ e.g. `Implementation order: Phase 0 → 1 → 2 → 3 → 5 → 6 → 4 → Ralp
 it is the phases listed ahead of M on that line (dotfiles#590: Phase 5 work ran
 before Phase 4 and the number-order gate refused it).
 
+When the commit's subject names its ACs (`AC 4.1`) and the Issue's Gating Matrix
+(`| AC | Blocked by |`) has a row for every one of them, only those rows'
+blockers are required ticked (an AC id, a range `1.2-1.5`, or `Phase(s) N`),
+since such an Issue runs its ACs across phases in matrix order (dotfiles#595:
+`5.1 → 3.1, 3.2 → 4.3 → 5.3 → 4.1, …`). A row's AC named with a qualifier
+(`4.3 measure`, `5.1 verify`) applies when the commit message holds that
+word; an AC whose rows are all qualified and none named takes them all. A
+named AC with no row keeps the phase rule above for the whole commit.
+
 Tier A vs Tier B:
 - Tier A (this hook): checkboxes under `### Phase N` headings — phase deliverables.
 - Tier B (not gated): checkboxes under `## Engineering Requirements`,
@@ -120,6 +129,87 @@ def prior_phases(body: str, phase: int) -> list[int]:
     return list(range(1, phase))
 
 
+SUBJECT_AC_RE = re.compile(r"\bAC\s+(\d+\.\d+)\b")
+AC_ID_RE = re.compile(r"^\*\*AC\s+(\d+\.\d+)\*\*")
+MATRIX_HEAD_RE = re.compile(r"^\|\s*AC\s*\|\s*Blocked by\s*\|", re.IGNORECASE)
+REF_RE = re.compile(r"(?<![\w.])(\d+)\.(\d+)(?:\s*-\s*(\d+)\.(\d+))?(?![\w.])")
+PHASE_REF_RE = re.compile(r"\bPhases?\s+(\d+(?:\s*(?:,|and)\s*\d+)*)", re.IGNORECASE)
+
+
+def acs_from_subject(msg: str) -> list[str]:
+    """The ACs the commit's subject line names (`... AC 4.1`, `AC 3.1, AC 3.2`)."""
+    subject = msg.splitlines()[0] if msg else ""
+    return SUBJECT_AC_RE.findall(subject)
+
+
+def matrix_rows(body: str) -> list[tuple[str, str]]:
+    """The Gating Matrix's rows as (AC cell, Blocked-by cell)."""
+    rows: list[tuple[str, str]] = []
+    lines = body.split("\n")
+    for i, line in enumerate(lines):
+        if not MATRIX_HEAD_RE.match(line):
+            continue
+        for row in lines[i + 1 :]:
+            if not row.startswith("|"):
+                break
+            cells = [c.strip() for c in row.strip().strip("|").split("|")]
+            if len(cells) < 2 or set(cells[0]) <= set("-: "):
+                continue
+            rows.append((cells[0], cells[1]))
+        break
+    return rows
+
+
+def _expand(m: re.Match, known: dict[str, tuple]) -> list[str]:
+    """One AC ref or same-phase range, kept to the AC ids the Issue has."""
+    a, b = int(m.group(1)), int(m.group(2))
+    if m.group(3) is None:
+        ids = [f"{a}.{b}"]
+    else:
+        c, d = int(m.group(3)), int(m.group(4))
+        ids = [f"{a}.{n}" for n in range(b, d + 1)] if a == c else [f"{a}.{b}", f"{c}.{d}"]
+    return [i for i in ids if i in known]
+
+
+def blockers_of(cell: str, known: dict[str, tuple]) -> list[str]:
+    """The AC ids a Blocked-by cell names: ids, ranges, and every AC of a named phase."""
+    found = [i for m in REF_RE.finditer(cell) for i in _expand(m, known)]
+    for m in PHASE_REF_RE.finditer(cell):
+        for n in re.findall(r"\d+", m.group(1)):
+            found += [i for i, v in known.items() if v[3] == int(n)]
+    return list(dict.fromkeys(found))
+
+
+def matrix_blockers(body: str, msg: str, acs: list[str],
+                    known: dict[str, tuple]) -> list[str] | None:
+    """The blockers the matrix gives the commit's ACs; None when one has no row."""
+    rows = matrix_rows(body)
+    needed: list[str] = []
+    for ac in acs:
+        found = False
+        plain: list[str] = []
+        qualified: list[tuple[str, list[str]]] = []
+        for ac_cell, blocked in rows:
+            for segment in ac_cell.split(","):
+                seg = re.sub(r"\([^)]*\)", "", segment)
+                hit = next((m for m in REF_RE.finditer(seg) if ac in _expand(m, known)), None)
+                if hit is None:
+                    continue
+                found = True
+                word = re.sub(r"[`*_]", "", seg[hit.end():]).strip().lower()
+                if word:
+                    qualified.append((word, blockers_of(blocked, known)))
+                else:
+                    plain.extend(blockers_of(blocked, known))
+        if not found:
+            return None
+        named = [b for w, b in qualified if re.search(rf"\b{re.escape(w)}\b", msg, re.I)]
+        if not named and not plain:
+            named = [b for _, b in qualified]  # all qualified and none named: take them all
+        needed += plain + [x for b in named for x in b]
+    return list(dict.fromkeys(n for n in needed if n not in acs))
+
+
 def parse_phase_acs(body: str) -> dict[int, list[tuple[bool, str, bool]]]:
     """Parse `### Phase N` sections and their `- [ ]`/`- [x]` checkboxes.
 
@@ -187,6 +277,30 @@ def main() -> int:
     phases = parse_phase_acs(body)
     if not phases:
         return 0
+
+    known = {
+        m.group(1): (checked, text, self_gate, p)
+        for p, acs in phases.items()
+        for checked, text, self_gate in acs
+        if (m := AC_ID_RE.match(text))
+    }
+    named = acs_from_subject(msg)
+    by_matrix = matrix_blockers(body, msg, named, known) if named else None
+    if by_matrix is not None:
+        open_blockers = [
+            (known[b][3], known[b][1]) for b in by_matrix if not known[b][0] and not known[b][2]
+        ]
+        if not open_blockers:
+            return 0
+        sys.stderr.write(
+            f"\nsst3-phase-ac-cadence: AP #20 Tier A violation — the Gating Matrix "
+            f"blocks AC {', '.join(named)} on issue #{issue} until these are ticked:\n\n"
+        )
+        for p, text in open_blockers:
+            preview = text[:100] + ("…" if len(text) > 100 else "")
+            sys.stderr.write(f"  Phase {p}: [ ] {preview}\n")
+        sys.stderr.write("\nBypass (genuine emergency only): SKIP=sst3-phase-ac-cadence\n\n")
+        return 1
 
     open_priors: list[tuple[int, str]] = []
     for prior in prior_phases(body, phase):

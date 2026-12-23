@@ -78,12 +78,14 @@ STATE  $SST3_PAGE_REVIEW_STATE_DIR/<session>.json, written temp + rename:
        "last_pass": [picture]}                 # optional: what the last audited pass counted
       Older state files without the optional keys read as empty. State files older than
       PRUNE_DAYS and picture folders older than PICTURE_PRUNE_DAYS are removed on write.
+      <session>.lock beside it is held from load_state to the end of the run: hooks of one
+      turn's tool calls run side by side, and each writes back the whole state it loaded.
 
 AUDIT  one JSON line per decision, appended to $SST3_PAGE_REVIEW_LOG:
       {"ts", "event", "session", "agent_id", "repo", "decision", "pending", "required",
        "counted", "detail"}
       decisions: recorded, counted, subagent-not-counted, block, warn, pass, gave-up,
-      opaque, corrupt-state, bad-map, bad-setting, scan-failed, gone, error. An append that
+      opaque, corrupt-state, unlocked, bad-map, bad-setting, scan-failed, gone, error. An append that
       does not land is announced on stderr ("SST3 page-review AUDIT WRITE FAILED"); the
       decision stands (same contract as sst3_audit_append in _lib-hook-output.sh). Over
       AUDIT_MAX_BYTES the log is moved to <log>.1 (replacing the older one) before the append.
@@ -155,6 +157,7 @@ AUDIT_MAX_BYTES = 5 * 1024 * 1024   # as sst3-destructive-op-guard.sh's LOG_MAX_
 # slow repo is audited "scan-failed" before Claude Code's 30 s Stop timeout kills the hook.
 GIT_TIMEOUT_S = 12.0
 HOOK_BUDGET_S = 25.0
+LOCK_WAIT_S = 10.0   # then on without the session's lock, audited: a Stop must answer inside its 30 s
 MAX_SCAN_CANDIDATES = 2000   # more new paths than this: one whole-tree `ls-files -o` instead
 MAX_HASH_BYTES = 20 * 1024 * 1024   # a bigger file is never matched by content (stays pending)
 SCRIPT_MAX_BYTES = 256 * 1024       # a bigger or binary script file is not read for a push
@@ -368,8 +371,31 @@ def fresh_state(session: str, payload: dict) -> dict:
     return st
 
 
+def hold_lock(session: str, event: str) -> None:
+    """Take this session's lock; the kernel frees it when this run ends (the fd is never closed,
+    and close-on-exec keeps it from git). Not taken within LOCK_WAIT_S: audited, and on."""
+    import fcntl
+    path = os.path.join(state_dir(), session_key(session) + ".lock")
+    try:
+        os.makedirs(state_dir(), exist_ok=True)
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)  # sst3-sec: justified: this session's own lock file (sanitised name under the state dir), never written
+        os.utime(fd)   # prune() goes by age: a lock in use is never old
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return
+            except BlockingIOError:
+                if time.monotonic() >= STARTED + LOCK_WAIT_S:
+                    raise
+                time.sleep(0.02)
+    except OSError as exc:
+        audit(event, session, "unlocked", detail=f"{path}: {exc}; went on without the lock")
+
+
 def load_state(session: str, payload: dict, event: str) -> tuple[dict, bool]:
-    """(state, existed). An unparseable file is audited and replaced."""
+    """(state, existed), the session's lock held from here on. An unparseable file is audited
+    and replaced."""
+    hold_lock(session, event)
     path = os.path.join(state_dir(), session_key(session) + ".json")
     try:
         with open(path, encoding="utf-8") as f:  # sst3-sec: justified: this session's own state file (sanitised name under the state dir), parsed as JSON
@@ -407,7 +433,7 @@ def prune(d: str, days: int = PRUNE_DAYS) -> None:
     except OSError:
         return
     for e in entries:
-        name = e.name[:-5] if e.name.endswith(".json") else e.name
+        name = e.name[:-5] if e.name.endswith((".json", ".lock")) else e.name
         if e.name.startswith(".state-") and e.name.endswith(".tmp"):
             name = "tmp"
         if SAFE_ID.search(name) or e.is_symlink():
@@ -422,7 +448,7 @@ def prune(d: str, days: int = PRUNE_DAYS) -> None:
                     for dn in dirs:
                         os.rmdir(os.path.join(root, dn))
                 os.rmdir(e.path)
-            elif e.name.endswith((".json", ".tmp")):
+            elif e.name.endswith((".json", ".lock", ".tmp")):
                 os.unlink(e.path)
         except OSError:
             continue

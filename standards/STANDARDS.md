@@ -1549,10 +1549,10 @@ Do not stop mid-work to ask permission, wait for confirmation, or "check in" whe
 2. **Irreversible destructive action** needs explicit user consent (force-push, `rm -rf`, `DROP TABLE`, branch deletion, overwrites of uncommitted work).
 3. **Genuinely stuck** after investigation — not as a first-response-to-friction reflex.
 4. **Task is complete.**
+5. **The session is 7 days old or more** (the `SST3 SESSION AGE` line of `claude/hooks/sst3-context-gauge-injector.sh`): at the next break between pieces of work, `/handover weekly`, then
+   `Needs you: /clear, /exit, then a new session`, which carries on from the handover. How: `.claude/commands/handover.md` "Weekly fresh session".
 
 Phase checkpoints post a comment to the Issue. They do NOT pause work. Post the comment, then immediately start the next phase. Compaction is a CONTINUATION mechanism, not premature stopping — `/handover` + compact + resume sustains quality across long iterate-until-met work without ever giving up half-done.
-
-**Threshold update (2026-06-27):** the prior rule — compact only at ~80% used, on the logic that the full 1M window should be burned before compacting — was 200K-era thinking over-applied to 1M. At 200K, 50% remaining was a tight ~100K of 200K, so spending it made sense; at 1M, 50% remaining is a roomy ~500K of 1M, so dropping below it needlessly degrades quality on exactly the long iterative work where quality matters most. New rule: stay above 50% remaining; when remaining nears ~50%, `/handover` + compact, then CONTINUE. This also supersedes the interim 2026-04-15 "70% warn / 80% stop" recalibration (itself a 200K-era note) — that pairing is history, not the live threshold.
 
 **Measuring it — `<total_tokens>` is NOT the context gauge (#568).** The harness injects
 `<total_tokens>N tokens left</total_tokens>` after the system prompt and after every tool

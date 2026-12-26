@@ -356,7 +356,7 @@ Before flagging any operator identifier that appears in the public `SST3-AI-Harn
 
 **Evidence**: 2026-04-15 — subagents were stopping at 50%, 70%, 80% context REMAINING (far below the actual stop threshold) with self-commentary like *"old habit from earlier sessions, user-rule caution that doesn't apply here. Executing — no more stops until 80% context or done."* The agent catches itself, but only after wasting user time. User quote: *"they are stopping randomly for no reason... it's like 80%, 70%, 50% remaining, yet they keep stupidly stopping"*.
 
-**Rule**: STANDARDS.md "Keep Going Until Done" (the 4 stops, phase checkpoints post and continue, and the 2026-06-27 threshold update). The Evidence above predates that update.
+**Rule**: STANDARDS.md "Keep Going Until Done" (the 5 stops; phase checkpoints post and continue). The Evidence above predates its 50% floor.
 
 **Do / Don't:**
 - ✓ DO: post phase checkpoint to Issue, immediately start next phase

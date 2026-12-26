@@ -1,22 +1,20 @@
 ---
-description: Pre-compact AI-to-AI handover. Write ONE structured handover to ~/handover/ and point the repo-scoped current-task-<repo>.txt at it, so the post-compact context resumes with no loss. Invoke right before compacting a long session.
+description: Pre-compact AI-to-AI handover. Write ONE structured handover to ~/handover/ and point the repo-scoped current-task-<repo>.txt at it, so the post-compact context resumes with no loss. Invoke right before compacting a long session, and as `/handover weekly` once a session is 7 days old, to end it and carry on in a new one.
 ---
 
 # /handover — pre-compact AI-to-AI handover
 
 Invoke this right before you compact a long session. It writes ONE structured handover the next (post-compact) context reads to resume with no loss. AI-to-AI: terse, evidence-anchored, not human prose.
 
-Optional argument: `/handover <one-line note>` — a free-text hint folded into the summary.
+Optional argument: `/handover <one-line note>` — a free-text hint folded into the summary. `/handover weekly` — the "Weekly fresh session" section below as well.
 
 ## Why this exists
 
 Compaction keeps only a summary; this command writes **state + next-steps + learnings** + the operator goal **verbatim** (paraphrase = drift), plus evidence anchors, to a file the post-compact context is commanded to re-read.
 
-**Handovers live in `~/handover`, NOT auto-memory** — a session-scoped resume aid, not durable. `~/handover` (WSL `$HOME`, outside every git repo) survives compaction AND a WSL VM restart — unlike `/tmp`, which every process shares and a stock install empties at every boot. The `SessionStart` compact hook re-injects `~/handover/current-task-<repo>.txt`, pointing the post-compact context at the handover file.
+**Handovers live in `~/handover`, NOT auto-memory**: it survives a compact and a WSL restart; `/tmp` is emptied at boot. The `SessionStart` compact hook re-injects `~/handover/current-task-<repo>.txt`, pointing the post-compact context at the handover file.
 
-**Do NOT write the handover to auto-memory or add a `MEMORY.md` index bullet** — it bloats the auto-loaded index for no resume value. Auto-memory is for *durable* facts (user/feedback/project/reference); a per-session resume snapshot belongs in `~/handover`. A durable lesson from this session → a separate `feedback_*` / `project_*` memory, not a handover.
-
-**Three-tier state model**: durable facts → auto-memory; session-resume snapshot → `~/handover`; throwaway scratch → `/tmp`. A daily `systemd-tmpfiles` rule prunes `~/handover` after 7 days (access-time is bumped on read, so an in-use handover is not pruned mid-flight).
+**Do NOT write the handover to auto-memory or `MEMORY.md`**: it bloats the auto-loaded index. A durable lesson from this session goes in a separate `feedback_*` / `project_*` memory. A daily `systemd-tmpfiles` rule prunes `~/handover` after 7 days (a read bumps the access time, so one in use stays).
 
 ## What to do when invoked (in order)
 
@@ -24,35 +22,17 @@ Compaction keeps only a summary; this command writes **state + next-steps + lear
 `/handover` is an instruction, not a premise to audit — write the handover whether or not
 you agree the context is low.
 
-If you report a context figure at all, quote the `SST3 CONTEXT GAUGE:` line the
-`UserPromptSubmit` hook injects into your context on every user message. Normally it is
-already there and you just repeat it. To read it on demand:
+If you report a context figure, quote the `SST3 CONTEXT GAUGE:` line in your context, or read it on demand:
 
 ```bash
 node ~/.claude/hooks/_lib-context-gauge.js \
   "$(find ~/.claude/projects -name "$CLAUDE_CODE_SESSION_ID.jsonl" -print -quit)"
 ```
 
-Never hand-build that transcript path — Claude Code re-homes the transcript
-when the session's cwd changes (entering a worktree moves it).
-`$CLAUDE_CODE_SESSION_ID` names YOUR session, so `find` locates it wherever it
-was re-homed to, and an empty result yields `cannot measure` rather than someone
-else's number. The CLI still prints `[measured from: <path>]`: check it names
-your own session.
-
-Do NOT substitute `ls -1t ~/.claude/projects/*/*.jsonl | head -1`. That selects
-the newest transcript on the MACHINE, which with concurrent sessions is routinely
-someone else's, and a caller that does not know its own path cannot check the
-suffix either. A handover carrying another session's figure misleads the session
-that resumes from it.
-
-Do **not** compute a percentage from `<total_tokens>`. That tag is a per-turn allowance
-which refills on every message and is not context occupancy (AP #32). If the gauge
-says `cannot measure`, or no line is present (subagents never get one), say the context cannot be measured
-— never substitute another number.
+Never another path (it may be another session's transcript) and never a percentage from `<total_tokens>` (AP #32). `cannot measure`, or no line: say the context cannot be measured.
 
 **Step 1 — Write the handover file to `~/handover`.**
-Write a new file `~/handover/handover_<repo-or-topic-slug>_<YYYY-MM-DD>.md`. For Issue-tied work, put the issue number in the slug (e.g. `handover_<repo>-<issue>-<topic>_<date>.md`). Optional light frontmatter (`name` / `description`) is fine for readability, but this is a `~/handover` working file, NOT a memory file — do not give it `metadata.node_type: memory`. (`~/handover` is created by the per-machine install; if it is somehow absent, the Write tool creates the parent directory anyway.) <!-- c4:T39 --> When a `/handover` re-writes an existing handover file (same slug), superseded `STATE` content collapses to one line per stage (tip SHA + what it settled), so the handover stays under ~25K tokens; the 8 field labels below are unchanged.
+Write a new file `~/handover/handover_<repo-or-topic-slug>_<YYYY-MM-DD>.md`. For Issue-tied work, put the issue number in the slug (e.g. `handover_<repo>-<issue>-<topic>_<date>.md`). Optional light frontmatter (`name` / `description`) is fine for readability, but this is a `~/handover` working file, NOT a memory file — do not give it `metadata.node_type: memory`. <!-- c4:T39 --> When a `/handover` re-writes an existing handover file (same slug), superseded `STATE` content collapses to one line per stage (tip SHA + what it settled), so the handover stays under ~25K tokens; the 8 field labels below are unchanged.
 
 The body uses these **8 field labels VERBATIM** (this is the authoring contract — do not rename, do not drop):
 
@@ -92,9 +72,19 @@ The hook re-surfaces this text and a fixed re-read directive — "re-read CLAUDE
 **Step 3 — Report and confirm.**
 Tell the operator: the `~/handover` handover file path, the task-file line you wrote, and a one-line "safe to compact now". Then stop — let the operator trigger the compact.
 
+## Weekly fresh session (`/handover weekly`)
+
+Due from the day the `SST3 SESSION AGE` line appears (7 days), at the next break between pieces of work: nothing mid-build, mid-push or mid-review (rule: `STANDARDS.md` "Keep Going Until Done" item 5). The new session gets no summary of this chat, so steps 1 and 2 above, then these in place of step 3:
+
+1. **It stands alone.** A NEW file, its name ending `_weekly`; nothing in it leans on this chat. Every operator rule still in force goes in `CONSTRAINTS` in the operator's words; settled history goes out.
+2. **Nothing lives only here.** Work committed and pushed; scripts and evidence still in use moved from `/tmp` to a permanent folder named in `ANCHORS`. Every background task, Monitor, scheduled job and peer notice ends with this session: stop each at a clean point, and give the exact command that starts it again, in order, above the one step in `NEXT ACTION`.
+3. **The folder.** Where the new session starts: the main clone, or this worktree while it holds unmerged work.
+4. **A cold read.** One fresh subagent, given only the file's path, answers: the goal, what is running, the first three actions, what must never be done. Fix the file where an answer is wrong or missing.
+5. **Peers.** Tell each live session you work with that a new one takes over under the same name, and the file's path.
+6. **Stop** with `Needs you: /clear, /exit, then a new session` and the lines to paste, filled in: `cd <folder>` and the operator's usual `claude` command; `/rename <this session's name>`; `Read <handover path> in full and continue.`
+
 ## Anti-patterns — do NOT do these
 
-- **Do NOT write to auto-memory / `MEMORY.md`.** Handovers are session-scoped `~/handover` files. Writing them to memory bloats the auto-loaded index permanently.
 - **No prose-narrative summary.** A paragraph retelling the session strips the reasoning chain and is unverifiable. Use the 8 structured fields.
 - **Not a raw-history dump.** Dumping everything adds noise and buries the signal (lost-in-the-middle). Write the high-leverage fields only.
 - **Do not paraphrase the operator goal.** Quote it verbatim in field 1 — paraphrase is where drift begins.

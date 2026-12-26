@@ -237,12 +237,14 @@ _KNOWN_IGNORED = frozenset({
 # Last derived 2026-07-26 (dotfiles#555, 40 transcripts): enqueue 974/string,
 # remove 415/string + 18/null, popAll 50/string, dequeue 487/null.
 #
-# Only `enqueue` is read. Measured over the same 40 transcripts, adding `remove`
-# and `popAll` emitted 246 extra lines and recovered ZERO distinct messages, and
-# no transcript carried a text under `remove`/`popAll` that was absent from its
-# own enqueues — so the narrower gate is lossless, not a trade-off. `dequeue`
-# never carries a body at all. Pinned by test_queue_operation_non_enqueue_*.
-_QOP_CONTENT_OPS = frozenset({"enqueue"})
+# `enqueue` is read whole. `remove` is read only for a text no enqueue carried:
+# Claude Code now also writes an `enqueue` with no `content`, and the text then
+# appears once, on the `remove` that hands it to the running turn (`reason:
+# absorbed_mid_turn`). Derived again 2026-12-25 over every transcript: 1,869
+# enqueues without content, 121 operator messages in 10 transcripts found only
+# on a `remove`, none only on a `popAll`. `dequeue` never carries a body.
+# Pinned by test_queue_operation_non_enqueue_* and test_queue_operation_remove_*.
+_QOP_CONTENT_OPS = frozenset({"enqueue", "remove"})
 
 # Every operation the census observed. `_QOP_CONTENT_OPS` says which one is READ;
 # this says which ones are KNOWN. An operation in neither is reported through the
@@ -406,6 +408,8 @@ def extract(records) -> tuple[list[str], set[str]]:
     # `user` records (or two enqueues) and must survive, because "the operator said
     # it twice" is real signal the reconciliation panel is meant to see.
     _queued_pending: dict[str, int] = {}
+    # Texts an `enqueue` carried: a `remove` of one of them repeats it.
+    _enqueued: set[str] = set()
 
     for obj in records:
         if not isinstance(obj, dict):
@@ -421,10 +425,10 @@ def extract(records) -> tuple[list[str], set[str]]:
 
         if rtype == "queue-operation":
             # A message typed while the agent was busy. The queue emits four
-            # operations; `enqueue`, `remove` and `popAll` all carry the same
+            # operations; `enqueue`, `remove` and `popAll` can all carry the same
             # text in `content` as the message moves through its lifecycle, so
-            # reading more than one re-emits it verbatim. Take `enqueue` only —
-            # see _QOP_CONTENT_OPS for the census and the losslessness measure.
+            # take the `enqueue`, and a `remove` only when no enqueue had its
+            # text — see _QOP_CONTENT_OPS for the census.
             # Most enqueued content is harness noise (<task-notification>
             # completions), so the SAME operator-text predicate filters it — no
             # second ruleset.
@@ -444,6 +448,10 @@ def extract(records) -> tuple[list[str], set[str]]:
             body = obj.get("content")
             if isinstance(body, str):
                 stripped = body.strip()
+                if operation == "enqueue":
+                    _enqueued.add(stripped)
+                elif stripped in _enqueued:
+                    continue
                 if is_operator_text(stripped):
                     messages.append(stripped)
                     # Expect a replayed `user` turn for this text later in the file;

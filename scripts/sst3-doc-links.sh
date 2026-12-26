@@ -95,8 +95,11 @@ fi
 rm -f /tmp/sst3-lychee.err.$$
 
 # Reshape error_map into NDJSON one record per broken link.
+# lychee gives a link it cannot build (a site-root link in a local file) the url "error:";
+# its own address is in the text. Without it every such link looks the same to a caller
+# that compares two runs (ralph-preflight.sh).
 OUT=$(printf '%s' "$RAW" \
-    | jq -c '.error_map // {} | to_entries[] | .key as $f | .value[]? | {file: $f, url: .url, status: (.status.code // "unknown" | tostring), error: (.status.text // "failed")}' \
+    | jq -c '.error_map // {} | to_entries[] | .key as $f | .value[]? | {file: $f, url: (if .url == "error:" then ((.status.text // "" | capture("for \"(?<u>[^\"]+)\"").u) // .url) else .url end), status: (.status.code // "unknown" | tostring), error: (.status.text // "failed")}' \
     2>/dev/null || true)
 
 [[ -n "$OUT" ]] && echo "$OUT"

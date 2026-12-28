@@ -1725,6 +1725,8 @@ Operator rules, 2026-12-02, for every site or platform with these pages (Issue #
 - **Every page**: added in one place (the shared page shell or a response hook), so a new page has it with no edit; never on the login page or its refusal.
 - **References**: consumer-private-T `src/admin-warnings.ts` (the checks), `src/views/admin-bar.ts` (the mark-up), `src/routes/admin.ts` (the response hook), `public/app.css` `.admin-bar` (the look); consumer-private-R `worker/src/warnings.ts` (the lines) and `worker/src/brand.ts` `.alert` (the look), Issue #15; project-a `reporting/frontend/src/components/StaleBuildBanner.jsx` (the sticky bar only).
 
+**A mangled link still works** (operator, 2026-12-28, Issue #7). A site or system that reads a part of its own address (anything after the `?`) puts back an `&` that another site wrote out as `&amp;`, in one place in front of every route. How, and the check of a link once it is placed: the `links-that-survive` skill, where it is installed.
+
 <!-- stages: always -->
 ## Installing outside tools
 

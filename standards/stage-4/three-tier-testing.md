@@ -18,6 +18,7 @@ Rules: STANDARDS.md "Three-Tier Testing Framework" (BUILD vs USE, Run procedure,
 - **BUILD** and **USE**: STANDARDS.md "Three-Tier Testing Framework" "BUILD vs USE"; the evidence is its required tier-evidence line. Stage-4 additions:
   - **No pre-commit gate verifies test presence** — the BUILD-existence enumeration at the Verification Loop (WORKFLOW.md three-tier gate) plus the Ralph `sonnet-review.md` per-tier sections are the gate.
   - E2E tests that execute real SQL seed SYNTHETIC rows and never read prod data or gate a prod-read behind `requires_postgres`.
+  - Name tests by file or node id: `pytest -k <word>` matches file names too, and an empty `$(grep -l …)` runs the whole suite.
 - **PROVE (opt-in — `ralph-review.md` "Proof of a fix")**: an opted-in gate carries its mutation result in the tier-evidence line, within whichever tier holds that gate (spec: `mutation-verification.md`). Append `M=<reddened+control-green|unproven|n/a:not-opted-in>` to the tier-evidence line.
 
 <!-- stages: 4 -->

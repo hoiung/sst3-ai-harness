@@ -1658,7 +1658,7 @@ measurement disagrees with the operator, state the reading and do what he asked 
 
 Capture quality research once in `docs/research/` (project root, NOT SST3/). Create when 3+ external resources found.
 
-**Anti-regression clarifier (added 2026-04-24 after drift detected):** research docs — public or private — go in `docs/research/<topic>/` with topic sub-folders. They do NOT go in domain-adjacent paths like `business/<domain>/research/`, `src/<module>/docs/`, or any other out-of-tree location. If a domain has ≥3 research docs, create `docs/research/<domain>/`; if <3, keep at `docs/research/` root with the date-prefix filename. Single source of truth per project, scannable by `ls docs/research/`. Prior 14-doc accumulation in dotfiles was consolidated to a `docs/research/ebay/` topic folder on 2026-04-24, then migrated out of dotfiles entirely into a private sibling repo on 2026-04-27 (dotfiles#449) — eBay business operations no longer share the SST3 harness repo.
+**Anti-regression clarifier:** research docs — public or private — go in `docs/research/<topic>/` with topic sub-folders. They do NOT go in domain-adjacent paths like `business/<domain>/research/`, `src/<module>/docs/`, or any other out-of-tree location. If a domain has ≥3 research docs, create `docs/research/<domain>/`; if <3, keep at `docs/research/` root with the date-prefix filename. Single source of truth per project, scannable by `ls docs/research/`.
 
 See: `../reference/research-reference-guide.md` for complete guide, file structure, naming conventions, and template.
 
@@ -1669,7 +1669,7 @@ Companion to "Default Dispatch Mechanism — the Workflow tool (#514)"; tagged 1
 
 - **JS sandbox has no env/shell**: `${HOME}` / `process.env` fail silently — hardcode paths and values in prompt strings; pre-launch, grep the script for `\${[A-Z_]`.
 - **Output nesting**: the real return nests under `.result` inside a notification envelope — address it first; for background Workflows read the first ~400 bytes to locate the `.result` wrapper before parsing.
-- **Uniform "Rate limited" 0-token results across ALL agents** = transient throttle: probe ONE trivial agent, then relaunch FRESH — never `resumeFromRunId`. Likewise never resume a cached run whose status is a Workflow API-Error: the resume replays the frozen error; redispatch fresh.
+- **Uniform "Rate limited" 0-token results across ALL agents** = transient throttle: probe ONE trivial agent, then relaunch FRESH — never `resumeFromRunId`. Likewise never resume a cached run whose status is a Workflow API-Error: the resume replays the frozen error; redispatch fresh. An account switch refuses every agent mid-step ("Not logged in") and the pool burns through its waiting items: a step is running only when its transcript was just written to; start a new workflow for exactly the lost steps.
 - **Prompt authoring hygiene**: author complex agent prompts via plain ASCII string concatenation, not template literals with embedded regex/unicode glyphs — a silent prompt-corruption source.
 - **Schema strictness by tier**: haiku = free-text fenced RESULT block (strict schemas retry-cap haiku and waste fan-out slots); sonnet/opus = strict schema. Reserve `schema` for count/inventory angles; prefer free-text + fenced RESULT elsewhere.
 - **Verdict binding**: bind `verdict=fail` STRUCTURALLY whenever any finding severity > INFO — never leave the verdict to narrative judgment. For narrative-verdict opus legs, run a main-agent pre-flight or a tighter per-item schema.
